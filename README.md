@@ -66,7 +66,11 @@ No results have been published yet. Every number here will come from `cli eval` 
 - `data/benchmark/development/dev.jsonl` is a 9-question seed set, not a full benchmark yet.
 
 ## Live demo
-**https://tankim-prio.github.io/KnowledgeAI/** is free and needs no account, key or server. GitHub Actions embeds the chunks with multilingual-e5-small, runs the LLM benchmark with Qwen2.5-1.5B, and deploys `static/` to GitHub Pages on every push. In the browser, the app runs hybrid vector + BM25 retrieval, and Qwen2.5-1.5B (WebLLM, WebGPU) reads the top chunks and writes a cited, verified answer.
+**https://tankim-prio.github.io/KnowledgeAI/**
+
+The full pipeline (e5 + FAISS + BM25 hybrid retrieval, Qwen2.5-1.5B via Ollama, verification) was measured on the 30-question development set in GitHub Actions on 2026-12-13. It scored 80% answer accuracy on answerable questions and 80% correct abstention on unanswerable ones, with a median of 12.8 s per question on a CPU runner (`static/bench_llm.json`). This is a small development set scored by key-fact matching, not a human-reviewed holdout.
+
+ is free and needs no account, key or server. GitHub Actions embeds the chunks with multilingual-e5-small, runs the LLM benchmark with Qwen2.5-1.5B, and deploys `static/` to GitHub Pages on every push. In the browser, the app runs hybrid vector + BM25 retrieval, and Qwen2.5-1.5B (WebLLM, WebGPU) reads the top chunks and writes a cited, verified answer.
 
 The full web app (8 pages: Dashboard, AI Playground, Documents upload, Knowledge Base, Compare, Benchmarks, Docs, Settings) is in `static/`, and its benchmark runs live in the browser. On the 30-question development set (`static/bench.json`), the optimized pipeline scored 76% answer accuracy against 28% for the baseline, refused 80% of the unanswerable questions, and used 47% fewer context tokens. These scores come from key-fact matching, not a human-reviewed test.
 
