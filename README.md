@@ -66,9 +66,11 @@ No results have been published yet. Every number here will come from `cli eval` 
 - `data/benchmark/development/dev.jsonl` is a 9-question seed set, not a full benchmark yet.
 
 ## Live demo
+**https://tankim-prio.github.io/KnowledgeAI/** is free and needs no account, key or server. GitHub Actions embeds the chunks with multilingual-e5-small, runs the LLM benchmark with Qwen2.5-1.5B, and deploys `static/` to GitHub Pages on every push. In the browser, the app runs hybrid vector + BM25 retrieval, and Qwen2.5-1.5B (WebLLM, WebGPU) reads the top chunks and writes a cited, verified answer.
+
 The full web app (8 pages: Dashboard, AI Playground, Documents upload, Knowledge Base, Compare, Benchmarks, Docs, Settings) is in `static/`, and its benchmark runs live in the browser. On the 30-question development set (`static/bench.json`), the optimized pipeline scored 76% answer accuracy against 28% for the baseline, refused 80% of the unanswerable questions, and used 47% fewer context tokens. These scores come from key-fact matching, not a human-reviewed test.
 
-https://huggingface.co/spaces/tankim-prio/KnowledgeAI. It is a static, serverless page. Hybrid retrieval and extractive answers run in the browser over the corpus in [SOURCES.md](SOURCES.md). Rebuild it with `python scripts/export_static.py data/raw`, then upload `static/index.html` and `static/chunks.json`.
+It is a static, serverless page. Hybrid retrieval and extractive answers run in the browser over the corpus in [SOURCES.md](SOURCES.md). Rebuild it with `python scripts/export_static.py data/raw`, then upload `static/index.html` and `static/chunks.json`.
 
 ## Free public demo (Gradio alternative)
 Push this repo to a Hugging Face Space (Gradio SDK, free CPU). Before you do, check the current terms
