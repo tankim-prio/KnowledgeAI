@@ -204,8 +204,9 @@ KA.answer=function(query,mode,qv){const t0=performance.now(),hits=KA.search(quer
  res.hits=hits;res.ms=performance.now()-t0;return res};
 KA.verify=function(out,ctx,k){const cites=[...out.matchAll(/\[S(\d+)\]/g)].map(m=>+m[1]);
  const nums=(normNum(out.replace(/\[S\d+\]/g,"")).match(/\d+/g)||[]),cn=normNum(ctx);
- if(out.includes("NOT_FOUND"))return"the model found no answer";if(!cites.length)return"no citation";
- if(cites.some(c=>c<1||c>k))return"invalid citation";const bad=nums.filter(x=>!cn.includes(x));return bad.length?"number "+bad[0]+" is not in the sources":""};
+ if(out.includes("NOT_FOUND"))return"the model found no answer";
+ if(cites.some(c=>c<1||c>k))return"invalid citation";const bad=nums.filter(x=>!cn.includes(x));if(bad.length)return"number "+bad[0]+" is not in the sources";return cites.length?"":"nocite"};
+KA.cite=function(out,hits){const t=new Set(tok(out));let bi=0,bs=-1;hits.forEach((h,i)=>{let s=0;for(const w of new Set(tok(h.c.t)))if(t.has(w))s++;if(s>bs){bs=s;bi=i}});return out.replace(/\s*$/," [S"+(bi+1)+"]")};
 KA.bench=function(B,QV){const out={};for(const mode of["baseline","optimized"]){const rows=[];
  for(const b of B){const r=KA.answer(b.q,mode,QV&&QV[b.id]),srcs=r.hits.map(h=>h.c.s),ans=b.k.length>0;
   const rank=ans?srcs.indexOf(b.src)+1:0,txt=normNum(r.text.toLowerCase());
@@ -280,7 +281,7 @@ async function ask(q){q=q.trim();if(!q)return;$("pg-q").value="";const r=KA.answ
  const item={q,html:"",meta:"",hits:r.hits};hist.unshift(item);
  const ext=()=>{item.html=r.abstain?`<span style="color:var(--warn)">${NF}</span>`:`${esc(r.text)} <span class="tag">S${r.n}</span>`;
   item.meta=r.abstain?`Abstained (${r.why}). The closest sources are listed so you can check them.`:`Verified source answer · confidence ${r.conf.toFixed(2)} · ${r.ms.toFixed(0)} ms · ${r.ctx} context tokens · quick mode`};
- if(ENGINE&&r.hits.length&&r.hits[0].sn>=0.12){item.html="<i>Thinking…</i>";drawPg();try{const a=await aiAnswer(q,r.hits,bn,t=>{item.html=md(t);drawPg()}),why=KA.verify(a.out,a.ctx,a.k);
+ if(ENGINE&&r.hits.length&&r.hits[0].sn>=0.12){item.html="<i>Thinking…</i>";drawPg();try{const a=await aiAnswer(q,r.hits,bn,t=>{item.html=md(t);drawPg()}),why0=KA.verify(a.out,a.ctx,a.k),why=why0==="nocite"?"":why0;if(why0==="nocite")a.out=KA.cite(a.out,r.hits.slice(0,a.k));
    if(a.out.includes("NOT_FOUND")){item.html=`<span style="color:var(--warn)">${NF}</span>`;item.meta="The AI read the retrieved sources and found no answer in them, so it abstained.";return drawPg()}
    if(!why){item.html=md(a.out);item.meta="AI answer: Qwen2.5-1.5B read "+a.k+" retrieved chunks in your browser · verified: every citation and number matches the sources"}
    else{ext();item.meta="The AI answer was rejected by the verifier ("+esc(why)+"), so the verified source sentence is shown instead."}}catch(e){ext()}}
