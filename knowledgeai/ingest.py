@@ -34,7 +34,7 @@ def detect_lang(text: str) -> str:
 
 
 def clean(text: str) -> str:
-    text = unicodedata.normalize("NFC", text)
+    text = unicodedata.normalize("NFKC", text)  # also fixes ligatures like "ﬁ"
     text = text.replace("­", "")
     text = re.sub(r"-\n(?=\w)", "", text)          # join hyphenated line breaks
     text = re.sub(r"[ \t]+", " ", text)
@@ -49,13 +49,28 @@ def validate(path: Path) -> None:
         raise ValueError(f"File too large: {path.name}")
 
 
+def ocr_page(page) -> str:
+    """OCR fallback for scanned/image-only PDF pages (needs the tesseract CLI with 'ben' and 'eng').
+    Returns '' if tesseract is unavailable, so ingestion never crashes."""
+    import shutil
+    import subprocess
+    import tempfile
+    if not shutil.which("tesseract"):
+        return ""
+    with tempfile.TemporaryDirectory() as d:
+        img = Path(d) / "p.png"
+        page.get_pixmap(dpi=200).save(img)
+        r = subprocess.run(["tesseract", str(img), "-", "-l", "ben+eng"], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ""
+
+
 def extract(path: Path) -> list[tuple[int | None, str]]:
     """Return [(page_number, text)]. Never executes file content."""
     ext = path.suffix.lower()
     if ext == ".pdf":
         import pymupdf
         with pymupdf.open(path) as doc:
-            return [(i + 1, p.get_text()) for i, p in enumerate(doc)]
+            return [(i + 1, p.get_text() if p.get_text().strip() else ocr_page(p)) for i, p in enumerate(doc)]
     if ext == ".docx":
         import docx
         d = docx.Document(str(path))
@@ -102,10 +117,28 @@ def chunk_document(path: Path) -> list[Chunk]:
     validate(path)
     doc_id = hashlib.sha1(path.name.encode()).hexdigest()[:10]
     chunks, seen = [], set()
-    for page, raw in extract(path):
+    pages = extract(path)
+    # Drop running headers/footers: short lines repeated on many pages (digits ignored)
+    from collections import Counter
+    norm = lambda l: re.sub(r"\d+", "", l.strip().lower())
+    freq = Counter(n for _, t in pages for n in {norm(l) for l in t.split("\n") if 0 < len(l.strip()) < 120})
+    rep = {n for n, c in freq.items() if len(pages) >= 5 and c >= max(3, 0.3 * len(pages)) and len(n) > 3}
+    pages = [(pg, "\n".join(l for l in t.split("\n") if norm(l) not in rep)) for pg, t in pages]
+    for page, raw in pages:
+        # Merge short sections (tables, captions, headings) so chunks stay meaningful
+        merged, buf, head = [], [], None
         for section, body in split_sections(clean(raw)):
-            words = body.split()
-            if len(words) < 5:
+            head = head or section
+            buf += body.split()
+            if len(buf) >= SETTINGS.min_chunk_words:
+                merged.append((head, buf)); buf, head = [], None
+        if buf:
+            if merged and len(buf) < SETTINGS.min_chunk_words:
+                merged[-1] = (merged[-1][0], merged[-1][1] + buf)
+            else:
+                merged.append((head, buf))
+        for section, words in merged:
+            if len(words) < 5 or detect_lang(" ".join(words)) == "unknown":
                 continue
             for w in window(words, SETTINGS.chunk_words, SETTINGS.overlap_words):
                 text = " ".join(w)

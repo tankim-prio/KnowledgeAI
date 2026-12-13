@@ -29,7 +29,7 @@ abstains. The full system, which adds local LLM generation, claim verification, 
 see the GitHub repository.</div>
 <script>
 const PUN=/[।॥,.;:!?"'()\[\]{}|/\\\-–—_*#<>=+]/g;
-const tok=s=>s.toLowerCase().replace(PUN," ").split(/\s+/).filter(Boolean);
+const tok=s=>s.toLowerCase().replace(/(\d)[.,](\d)/g,"$1$2").replace(PUN," ").split(/\s+/).filter(Boolean);
 const isBn=s=>(s.match(/[ঀ-৿]/g)||[]).length>s.replace(/\s/g,"").length*0.3;
 const sents=t=>t.split(/(?<=[.!?।])\s+/).filter(x=>x.trim().length>3);
 function grams(s){const m=new Map();s=" "+s.toLowerCase()+" ";for(let i=0;i<s.length-2;i++){const g=s.substr(i,3);m.set(g,(m.get(g)||0)+1)}return m}
@@ -47,10 +47,11 @@ function search(query){const q=tok(query),qg=grams(query);
 const STOP=new Set("a an the of for in on to is are was what which how much many when where who why does do did can and or with by per from at it its this that কি কী কত কোন কে কবে কোথায় কেন কিভাবে কীভাবে এর এই ও এবং হয় হবে করে জন্য থেকে একটি".split(" "));
 const has=(set,w)=>set.has(w)||[...set].some(x=>x.length>2&&w.length>2&&(x.startsWith(w)||w.startsWith(x)));
 function cov(q,text,W){const st=new Set(tok(text));return q.filter(w=>has(st,w)).reduce((a,w)=>a+idf(w),0)/W}
-function answer(query){const hits=search(query),q=[...new Set(tok(query))].filter(w=>!STOP.has(w));
+const QUANT=/\b(how much|how many|how long|what is the (yield|rate|amount|number|price|percentage))\b|কত/i, DIG=/[0-9\u09E6-\u09EF]/;
+function answer(query){const hits=search(query),q=[...new Set(tok(query))].filter(w=>!STOP.has(w)),quant=QUANT.test(query),qn=q.filter(w=>DIG.test(w));
  const W=q.reduce((a,w)=>a+idf(w),0)||1;let best=null;
- hits.slice(0,3).forEach((h,n)=>{const ss=sents(h.t),cc=cov(q,h.t,W);ss.forEach((x,i)=>{
-  const s=(x.split(/\s+/).length<8&&i>0?ss[i-1]+" ":"")+x,sc=0.6*cov(q,s,W)+0.4*cc;
+ hits.slice(0,5).forEach((h,n)=>{const ss=sents(h.t),cc=cov(q,h.t,W);ss.forEach((x,i)=>{
+  const s=(x.split(/\s+/).length<8&&i>0?ss[i-1]+" ":"")+x,sc=0.6*cov(q,s,W)+0.4*cc+(quant&&(x.match(/[0-9\u09E6-\u09EF][0-9\u09E6-\u09EF.,%]*/g)||[]).some(n=>!query.includes(n))?0.15:0)-0.002*s.split(/\s+/).length-(qn.some(n=>!tok(s).includes(n))?0.3:0);
   if(!best||sc>best.sc)best={s,sc,n:n+1}})});
  const ok=q.length>0&&best&&best.sc>=0.5&&hits[0].sem>=0.15;return{hits,best,ok}}
 function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}

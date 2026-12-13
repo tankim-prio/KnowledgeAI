@@ -61,8 +61,13 @@ No results have been published yet. Every number here will come from `cli eval` 
 - Claim verification is lexical (word and number overlap), so it can miss paraphrased support.
 - Conflict detection is a heuristic that compares the numbers in the top sources.
 - Token counts are estimates (no tokenizer).
-- The tests use fictional sample files (`tests/fixtures`), not real agricultural data.
+- The unit tests use fictional sample files (`tests/fixtures`). The demo corpus is real; see SOURCES.md.
+- Scanned PDFs need the tesseract CLI with `ben` and `eng` data for OCR.
+- `data/benchmark/development/dev.jsonl` is a 9-question seed set, not a full benchmark yet.
 
-## Free public demo
+## Live demo
+https://huggingface.co/spaces/tankim-prio/KnowledgeAI. It is a static, serverless page. Hybrid retrieval and extractive answers run in the browser over the corpus in [SOURCES.md](SOURCES.md). Rebuild it with `python scripts/export_static.py data/raw`, then upload `static/index.html` and `static/chunks.json`.
+
+## Free public demo (Gradio alternative)
 Push this repo to a Hugging Face Space (Gradio SDK, free CPU). Before you do, check the current terms
 and remember that the Space has no Ollama, so it runs in extractive mode unless you add a small model.

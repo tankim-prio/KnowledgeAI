@@ -4,4 +4,3 @@ artifacts/
 reports/benchmark/
 *.sqlite
 .env
-static/chunks.json

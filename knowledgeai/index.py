@@ -17,7 +17,7 @@ PUNCT = re.compile(r"[।॥,.;:!?\"'()\[\]{}|/\\\-–—_*#<>=+]")
 
 
 def tokenize(text: str) -> list[str]:
-    return PUNCT.sub(" ", text.lower()).split()
+    return PUNCT.sub(" ", re.sub(r"(\d)[.,](\d)", r"\1\2", text.lower())).split()
 
 
 class HashEmbedder:

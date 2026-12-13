@@ -13,6 +13,7 @@ class Settings:
     # Chunking (words approximate tokens on CPU without a tokenizer)
     chunk_words: int = 300
     overlap_words: int = 60
+    min_chunk_words: int = 120
     max_file_mb: int = 50
     # Embeddings: "auto" tries sentence-transformers, falls back to hashing
     embed_model: str = "intfloat/multilingual-e5-small"
