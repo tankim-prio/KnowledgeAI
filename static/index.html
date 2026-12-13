@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnowledgeAI Demo</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:820px;margin:0 auto;padding:16px;color:#1b1f24;line-height:1.6}
+h1{margin:.2em 0;font-size:1.6em}.sub{color:#555;margin:0 0 12px}
+.row{display:flex;gap:8px}input{flex:1;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px}
+button{padding:10px 16px;font-size:15px;border:0;border-radius:8px;background:#1f5fbf;color:#fff;cursor:pointer}
+.card{border:1px solid #ddd;border-radius:10px;padding:12px 14px;margin-top:14px}
+.ans{font-size:17px}.meta{font-size:13px;color:#666}.src{font-size:14px;border-top:1px solid #eee;padding-top:8px;margin-top:8px}
+.src div{margin:6px 0}.tag{font-size:12px;background:#eef3fb;color:#1f4f99;border-radius:6px;padding:1px 6px}
+.abst{color:#8a4b00}.ex button{background:#eef3fb;color:#1f4f99;font-size:13px;padding:6px 10px;margin:4px 4px 0 0}
+.note{font-size:13px;color:#555;background:#f6f6f4;border-radius:8px;padding:10px;margin-top:18px}
+</style>
+</head>
+<body>
+<h1>KnowledgeAI</h1>
+<p class="sub">Evidence-grounded answers with sources. Bangla + English. Runs fully in your browser.</p>
+<div class="row"><input id="q" placeholder="Ask a question / প্রশ্ন লিখুন"><button id="go">Ask</button></div>
+<div class="ex" id="ex"></div>
+<div id="out"></div>
+<div class="note" id="stats">Loading knowledge base…</div>
+<div class="note"><b>About this demo.</b> This free static demo runs hybrid retrieval (BM25 + character n-gram
+similarity, fused with RRF) and an extractive answer step in your browser. When the evidence is too weak, it
+abstains. The full system, which adds local LLM generation, claim verification, and benchmarks, runs locally:
+see the GitHub repository.</div>
+<script>
+const PUN=/[।॥,.;:!?"'()\[\]{}|/\\\-–—_*#<>=+]/g;
+const tok=s=>s.toLowerCase().replace(PUN," ").split(/\s+/).filter(Boolean);
+const isBn=s=>(s.match(/[ঀ-৿]/g)||[]).length>s.replace(/\s/g,"").length*0.3;
+const sents=t=>t.split(/(?<=[.!?।])\s+/).filter(x=>x.trim().length>3);
+function grams(s){const m=new Map();s=" "+s.toLowerCase()+" ";for(let i=0;i<s.length-2;i++){const g=s.substr(i,3);m.set(g,(m.get(g)||0)+1)}return m}
+function cos(a,b){let d=0,na=0,nb=0;for(const[k,v]of a){na+=v*v;if(b.has(k))d+=v*b.get(k)}for(const v of b.values())nb+=v*v;return na&&nb?d/Math.sqrt(na*nb):0}
+let C=[],DF=new Map(),AVG=0;
+function prep(){C.forEach(c=>{c.tk=tok(c.t);c.g=grams(c.t);new Set(c.tk).forEach(w=>DF.set(w,(DF.get(w)||0)+1))});AVG=C.reduce((a,c)=>a+c.tk.length,0)/C.length}
+const idf=w=>Math.log(1+(C.length-(DF.get(w)||0)+.5)/((DF.get(w)||0)+.5));
+function bm25(q,c){const k=1.5,b=.75;let s=0;const tf=new Map();c.tk.forEach(w=>tf.set(w,(tf.get(w)||0)+1));
+ q.forEach(w=>{const f=tf.get(w)||0;if(f)s+=idf(w)*f*(k+1)/(f+k*(1-b+b*c.tk.length/AVG))});return s}
+function search(query){const q=tok(query),qg=grams(query);
+ const kw=C.map((c,i)=>[i,bm25(q,c)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,30);
+ const se=C.map((c,i)=>[i,cos(qg,c.g)]).sort((a,b)=>b[1]-a[1]).slice(0,30);
+ const f=new Map(),sem=new Map(se);[kw,se].forEach(r=>r.forEach(([i],rk)=>f.set(i,(f.get(i)||0)+1/(61+rk))));
+ return[...f].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([i])=>({...C[i],sem:sem.get(i)||cos(qg,C[i].g)}))}
+const STOP=new Set("a an the of for in on to is are was what which how much many when where who why does do did can and or with by per from at it its this that কি কী কত কোন কে কবে কোথায় কেন কিভাবে কীভাবে এর এই ও এবং হয় হবে করে জন্য থেকে একটি".split(" "));
+const has=(set,w)=>set.has(w)||[...set].some(x=>x.length>2&&w.length>2&&(x.startsWith(w)||w.startsWith(x)));
+function cov(q,text,W){const st=new Set(tok(text));return q.filter(w=>has(st,w)).reduce((a,w)=>a+idf(w),0)/W}
+function answer(query){const hits=search(query),q=[...new Set(tok(query))].filter(w=>!STOP.has(w));
+ const W=q.reduce((a,w)=>a+idf(w),0)||1;let best=null;
+ hits.slice(0,3).forEach((h,n)=>{const ss=sents(h.t),cc=cov(q,h.t,W);ss.forEach((x,i)=>{
+  const s=(x.split(/\s+/).length<8&&i>0?ss[i-1]+" ":"")+x,sc=0.6*cov(q,s,W)+0.4*cc;
+  if(!best||sc>best.sc)best={s,sc,n:n+1}})});
+ const ok=q.length>0&&best&&best.sc>=0.5&&hits[0].sem>=0.15;return{hits,best,ok}}
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+function run(){const query=document.getElementById("q").value.trim();if(!query||!C.length)return;
+ const t0=performance.now(),{hits,best,ok}=answer(query),ms=(performance.now()-t0).toFixed(0),bn=isBn(query);
+ const ans=ok?`${esc(best.s)} <span class="tag">S${best.n}</span>`:`<span class="abst">${bn?"ডকুমেন্টে এই প্রশ্নের উত্তর দেওয়ার মতো যথেষ্ট তথ্য পাওয়া যায়নি।":"Not enough evidence in the documents to answer this."}</span>`;
+ const src=hits.map((h,i)=>`<div><span class="tag">S${i+1}</span> <b>${esc(h.s)}</b>${h.p?` · p.${h.p}`:""}<br><span class="meta">${esc(h.t.slice(0,260))}…</span></div>`).join("");
+ document.getElementById("out").innerHTML=`<div class="card"><div class="ans">${ans}</div>
+ <div class="meta">confidence ${ok?best.sc.toFixed(2):"low"} · ${ms} ms · 0 LLM tokens</div><div class="src"><b>Sources</b>${src}</div></div>`}
+document.getElementById("go").onclick=run;document.getElementById("q").onkeydown=e=>{if(e.key==="Enter")run()};
+fetch("chunks.json").then(r=>r.json()).then(d=>{C=d;prep();
+ const files=new Set(C.map(c=>c.s));document.getElementById("stats").textContent=`Knowledge base: ${files.size} documents, ${C.length} chunks.`;
+ const ex=document.getElementById("ex");[...files].slice(0,3).forEach(f=>{const s=sents(C.find(c=>c.s===f).t)[0]||"";
+  const w=tok(s).filter(x=>x.length>3).slice(0,5).join(" ");if(w){const b=document.createElement("button");b.textContent=w;b.onclick=()=>{q.value=w;run()};ex.appendChild(b)}})
+}).catch(()=>document.getElementById("stats").textContent="Could not load chunks.json");
+</script>
+</body>
+</html>
