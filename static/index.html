@@ -33,7 +33,20 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .nav svg{width:20px;height:20px;flex:none}
 .side small{display:block;color:var(--mut);margin:18px 8px 0;font-size:13px}
 main{padding:22px clamp(14px,3vw,34px) 40px;max-width:1280px;width:100%}
-@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:sticky;height:auto;padding:10px;z-index:5;border-right:0;border-bottom:1px solid var(--line)}.logo{margin:0 4px 8px;font-size:18px}.nav{display:flex;overflow-x:auto;gap:4px}.nav a{flex:none;padding:8px 10px}.side small{display:none}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{display:none}main{padding:14px 12px 96px}.band{padding:18px;border-radius:14px;margin-bottom:14px}.band h1{font-size:26px}.band p{font-size:15px}.kpi .v{font-size:26px}.card{padding:14px}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mtop{display:flex}}
+.mtop{display:none;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.bnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around}
+.bnav a,.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);text-decoration:none;background:none;border:0;padding:6px 2px;min-height:52px}
+.bnav a.on{color:var(--pri);font-weight:700}.bnav svg{width:22px;height:22px}
+@media(max-width:860px){.bnav,.mtop{display:flex}main .g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}main .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}main .chip{flex:none;white-space:nowrap}.band .btn{width:100%}}
+.more{position:fixed;inset:auto 8px 70px 8px;z-index:31;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.18)}.more.on{display:grid}.more a{padding:12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}.more a:hover{background:var(--pri2)}
+.q-bub{margin:16px 0 8px auto;max-width:85%;width:fit-content;background:var(--pri);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;font-weight:500}
+.a-bub{border-radius:16px 16px 16px 4px}
+.dots span{display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:50%;background:var(--mut);animation:b 1s infinite}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.prog{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px;display:none}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.hero-ask{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.hero-ask input{flex:1 1 220px;border:0}
+.lang{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:600}
+.big{font-size:28px;font-weight:700}
 .band{background:var(--pri);color:#fff;border-radius:16px;padding:26px 28px;margin-bottom:20px;display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
 .band h1{font-size:clamp(28px,4vw,40px);margin:0}.band p{margin:.3em 0 0;opacity:.92;max-width:60ch}
 .band .pill{background:rgba(255,255,255,.16);border-radius:999px;padding:6px 14px;font-size:14px}
@@ -58,16 +71,17 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 .note{font-size:13px;color:var(--mut);margin-top:8px}
 .ans{font-size:17px}
 </style>
+<div class="mtop"><div class="logo" style="margin:0;font-size:19px"><b>K</b><div>Knowledge<span>AI</span></div></div><button class="lang" type="button" data-lang>বাংলা</button></div>
 <div class="app">
 <aside class="side">
 <div class="logo"><b>K</b><div>Knowledge<span>AI</span></div></div>
 <nav class="nav" id="nav"></nav>
-<small>Free, serverless demo. Everything runs in your browser.</small>
+<small data-t="side">Free, serverless demo. Everything runs in your browser.</small><button class="lang" type="button" data-lang style="margin:12px 8px">বাংলা</button>
 </aside>
 <main>
 
 <section class="page" id="p-dashboard">
-<div class="band"><div><h1>Knowledge Hub</h1><p>Evidence-grounded answers from trusted agricultural documents, in Bangla and English, with every claim traced to its source.</p></div><span class="pill" id="d-status">Loading knowledge base…</span></div>
+<div class="band"><div style="flex:1 1 320px"><h1 data-t="h-dash">Knowledge Hub</h1><p data-t="p-dash">Ask anything about rice farming in Bangla or English. Every answer shows where it came from.</p><form class="hero-ask" id="d-form"><input type="text" id="d-q" data-ph="ph-ask" placeholder="Ask a question / প্রশ্ন লিখুন"><button class="btn alt" type="submit" data-t="ask">Ask</button></form></div><span class="pill" id="d-status">Loading knowledge base…</span></div>
 <div class="grid g4" id="d-kpi"></div>
 <div class="grid g2" style="margin-top:16px">
 <div class="card"><h2>Baseline vs optimized, measured live</h2><div id="d-bars"></div><p class="note" id="d-note"></p></div>
@@ -84,17 +98,17 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 </section>
 
 <section class="page" id="p-playground">
-<div class="band"><div><h1>AI Playground</h1><p>Ask in Bangla or English. KnowledgeAI answers only from the documents and abstains when the evidence is too weak.</p></div><div style="text-align:right"><span class="pill" id="pg-mode">Quick mode</span><br><button class="btn alt" id="pg-ai" type="button" style="margin-top:10px">Enable AI answers (free, runs in your browser)</button></div></div>
+<div class="band"><div><h1 data-t="h-pg">AI Playground</h1><p data-t="p-pg">Ask in Bangla or English. Answers come only from the documents. If the documents do not say, it tells you so.</p></div><div style="text-align:right"><span class="pill" id="pg-mode">Quick mode</span><br><button class="btn alt" id="pg-ai" type="button" style="margin-top:10px">Enable AI answers (free, runs in your browser)</button></div></div>
 <div class="card">
-<form id="pg-form" class="row"><input type="text" id="pg-q" placeholder="Ask a question / প্রশ্ন লিখুন" style="flex:1 1 260px"><button class="btn" type="submit">Ask</button></form>
+<form id="pg-form" class="row"><input type="text" id="pg-q" data-ph="ph-ask" placeholder="Ask a question / প্রশ্ন লিখুন" style="flex:1 1 220px"><button class="btn" type="submit" data-t="ask">Ask</button></form>
 <div class="chips" id="pg-chips"></div>
-<p class="note" id="emb-st">Semantic search: starting…</p><p class="note" id="pg-ai-st">Quick mode shows the best verified source sentence. Enable AI so an open-source model (Qwen2.5-1.5B) reads the retrieved chunks and writes a structured answer. It needs desktop Chrome or Edge and downloads about 1 GB once, with no account, API key or cost.</p>
+<p class="note" id="emb-st">Semantic search: starting…</p><div class="prog" id="pg-prog"><i></i></div><p class="note" id="pg-ai-st">Quick mode shows the best verified source sentence. Enable AI so an open-source model (Qwen2.5-1.5B) reads the retrieved chunks and writes a structured answer. It needs desktop Chrome or Edge and downloads about 1 GB once, with no account, API key or cost.</p>
 </div>
 <div id="pg-out"></div>
 </section>
 
 <section class="page" id="p-documents">
-<div class="band"><div><h1>Documents</h1><p>Upload PDF, DOCX, TXT or CSV files. They are extracted, chunked and indexed in your browser and never leave your device.</p></div></div>
+<div class="band"><div><h1 data-t="h-docs-up">Documents</h1><p>Upload PDF, DOCX, TXT or CSV files. They are extracted, chunked and indexed in your browser and never leave your device.</p></div></div>
 <div class="grid g2">
 <div class="card">
 <label for="up" id="drop" style="display:block;border:2px dashed var(--line);border-radius:14px;padding:34px 18px;text-align:center;cursor:pointer">
@@ -107,27 +121,28 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 </section>
 
 <section class="page" id="p-knowledge">
-<div class="band"><div><h1>Knowledge Base</h1><p>Every indexed document with its chunks, language, origin and license. Remove a document to delete it together with its index entries.</p></div><button class="btn alt" id="kb-reindex" type="button">Re-index all</button></div>
+<div class="band"><div><h1 data-t="h-kb">Knowledge Base</h1><p>Every indexed document with its chunks, language, origin and license. Remove a document to delete it together with its index entries.</p></div><button class="btn alt" id="kb-reindex" type="button">Re-index all</button></div>
 <div class="grid g4" id="kb-kpi"></div>
 <div class="card" style="margin-top:16px"><div class="scroll"><table class="stack" id="kb-t"><thead><tr><th>Document</th><th>Chunks</th><th>Language</th><th>Origin</th><th>License</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
 </section>
 
 <section class="page" id="p-compare">
-<div class="band"><div><h1>Compare</h1><p>The same question runs through a standard RAG baseline and the optimized KnowledgeAI pipeline. Compare the answers, sources, context size and speed.</p></div></div>
+<div class="band"><div><h1 data-t="h-cmp">Compare</h1><p>The same question runs through a standard RAG baseline and the optimized KnowledgeAI pipeline. Compare the answers, sources, context size and speed.</p></div></div>
 <div class="card"><form id="cp-form" class="row"><input type="text" id="cp-q" placeholder="Question to compare" style="flex:1 1 260px"><button class="btn" type="submit">Compare</button></form><div class="chips" id="cp-chips"></div></div>
 <div class="grid g2" id="cp-out" style="margin-top:16px"></div>
 </section>
 
 <section class="page" id="p-benchmarks">
-<div class="band"><div><h1>Benchmarks</h1><p>A live evaluation on a fixed question set that runs in your browser every time the page loads. No number on this page is typed in by hand.</p></div><button class="btn alt" id="bm-run" type="button">Run again</button></div>
-<div class="card" id="bm-meta"></div>
+<div class="band"><div><h1 data-t="h-bm">Benchmarks</h1><p>A live evaluation on a fixed question set that runs in your browser every time the page loads. No number on this page is typed in by hand.</p></div><button class="btn alt" id="bm-run" type="button">Run again</button></div>
+<div class="card" id="bm-simple"></div>
+<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700" data-t="more-detail">Technical details</summary><div id="bm-meta" style="margin-top:12px"></div></details>
 <div class="card" style="margin-top:16px" id="bm-llm"></div>
 <div class="card" style="margin-top:16px"><h2>Metrics: retrieval and quick mode, measured live in this browser</h2><div class="scroll"><table id="bm-t"></table></div></div>
 <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Per-question results (optimized)</h2><button class="btn ghost" id="bm-copy" type="button">Copy results JSON</button></div><div class="scroll" style="margin-top:10px"><table class="stack" id="bm-q"></table></div></div>
 </section>
 
 <section class="page" id="p-docs">
-<div class="band"><div><h1>Docs</h1><p>How KnowledgeAI works, what it is built with, and what it cannot do yet.</p></div></div>
+<div class="band"><div><h1 data-t="h-dc">Docs</h1><p>How KnowledgeAI works, what it is built with, and what it cannot do yet.</p></div></div>
 <div class="card"><h2>Architecture</h2><div id="arch"></div></div>
 <div class="grid g2" style="margin-top:16px">
 <div class="card"><h2>Two runtimes</h2><p><b>Local version (Python).</b> It uses PyMuPDF and python-docx for extraction with an OCR fallback, multilingual-e5-small embeddings, FAISS, BM25 and SQLite for retrieval, a Qwen2.5 LLM through Ollama, claim and citation verification, a pytest suite and an evaluation CLI. It runs CPU-only on an 8 GB laptop.</p><p><b>This browser demo.</b> It uses pdf.js and mammoth for extraction, BM25 plus character n-gram retrieval fused with RRF, and extractive answers, with optional in-browser LLM answers through WebLLM where WebGPU and the host allow them. Nothing is sent to a server.</p></div>
@@ -138,7 +153,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 </section>
 
 <section class="page" id="p-config">
-<div class="band"><div><h1>Settings</h1><p>Tune retrieval and answering. Changes apply right away and re-run the benchmark.</p></div></div>
+<div class="band"><div><h1 data-t="h-set">Settings</h1><p>Tune retrieval and answering. Changes apply right away and re-run the benchmark.</p></div></div>
 <div class="grid g2">
 <div class="card"><h2>Retrieval</h2>
 <label>Maximum sources per answer (dynamic top-K cap): <b id="s-k-v"></b><input type="range" id="s-k" min="2" max="8" style="width:100%"></label>
@@ -151,6 +166,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 
 </main>
 </div>
+<nav class="bnav" id="bnav"></nav><div class="more" id="more"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -227,12 +243,27 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const pct=x=>(100*x).toFixed(0)+"%";
 const LIC={"ADB_2019_Climate_Smart_Rice_BD_KH_NP.pdf":["Climate-Smart Practices for Intensive Rice-Based Systems in Bangladesh, Cambodia, and Nepal (ADB, 2019)","CC BY 3.0 IGO"],"IRRI_GRiSP_2013_Rice_Almanac.pdf":["Rice Almanac, 4th edition (GRiSP / IRRI, 2013)","CC BY-NC-SA 3.0"],"Wikipedia_bn_Dhan.pdf":["ধান, Bangla Wikipedia (OCR text)","CC BY-SA 4.0"]};
 const PAGES=[["dashboard","Dashboard","M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],["playground","AI Playground","M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"],["documents","Documents","M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"],["knowledge","Knowledge Base","M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"],["compare","Compare","M7 4v16M17 4v16M3 8h8M13 16h8"],["benchmarks","Benchmarks","M4 20V10M10 20V4M16 20v-7M22 20H2"],["docs","Docs","M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM18 19v2H6"],["config","Settings","M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"]];
-$("nav").innerHTML=PAGES.map(([id,l,d])=>`<a href="#${id}" data-p="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${l}</a>`).join("");
-function route(){const h=(location.hash||"#dashboard").slice(1),id=PAGES.some(p=>p[0]===h)?h:"dashboard";
+$("nav").innerHTML=PAGES.map(([id,l,d])=>`<a href="#${id}" data-p="${id}" data-t="n-${id}x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${l}</a>`).join("");
+const icon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const P=Object.fromEntries(PAGES.map(p=>[p[0],p]));
+$("bnav").innerHTML=["dashboard","playground","documents","compare"].map(id=>`<a href="#${id}" data-p="${id}">${icon(P[id][2])}<span data-t="n-${id}">${P[id][1].replace("AI ","")}</span></a>`).join("")+`<button type="button" id="morebtn">${icon("M4 6h16M4 12h16M4 18h16")}<span data-t="n-more">More</span></button>`;
+$("more").innerHTML=["knowledge","benchmarks","docs","config"].map(id=>`<a href="#${id}" data-t="n-${id}">${P[id][1]}</a>`).join("");
+$("morebtn").onclick=()=>$("more").classList.toggle("on");
+function route(){$("more").classList.remove("on");const h=(location.hash||"#dashboard").slice(1),id=PAGES.some(p=>p[0]===h)?h:"dashboard";
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==="p-"+id));
- document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.p===id));window.scrollTo(0,0)}
+ document.querySelectorAll(".nav a,.bnav a").forEach(a=>a.classList.toggle("on",a.dataset.p===id));window.scrollTo(0,0)}
 addEventListener("hashchange",route);route();
 try{const st=JSON.parse(localStorage.getItem("ka-settings")||"{}");if(st.k)KA.S.topK=st.k;if(st.c)KA.S.minConf=st.c}catch(e){}
+const T={bn:{side:"বিনামূল্যে, সার্ভার ছাড়া। সবকিছু আপনার ব্রাউজারে চলে।","h-dash":"নলেজ হাব","p-dash":"ধান চাষ নিয়ে বাংলা বা ইংরেজিতে যেকোনো প্রশ্ন করুন। প্রতিটি উত্তরে সোর্স দেখানো হয়।",ask:"জিজ্ঞাসা",
+"h-pg":"এআই প্লেগ্রাউন্ড","p-pg":"বাংলা বা ইংরেজিতে প্রশ্ন করুন। উত্তর শুধু ডকুমেন্ট থেকে আসে; তথ্য না থাকলে সেটাই জানায়।","ph-ask":"প্রশ্ন লিখুন…","h-docs-up":"ডকুমেন্ট","h-kb":"নলেজ বেস","h-cmp":"তুলনা","h-bm":"বেঞ্চমার্ক","h-dc":"ডক্স","h-set":"সেটিংস",
+"n-dashboard":"হোম","n-playground":"প্রশ্ন","n-documents":"ফাইল","n-compare":"তুলনা","n-more":"আরও","n-knowledge":"নলেজ বেস","n-benchmarks":"বেঞ্চমার্ক","n-docs":"ডক্স","n-config":"সেটিংস",
+"n-dashboardx":"ড্যাশবোর্ড","n-playgroundx":"এআই প্লেগ্রাউন্ড","n-documentsx":"ডকুমেন্ট","n-knowledgex":"নলেজ বেস","n-comparex":"তুলনা","n-benchmarksx":"বেঞ্চমার্ক","n-docsx":"ডক্স","n-configx":"সেটিংস","more-detail":"টেকনিক্যাল বিস্তারিত"}};
+const ORIG=new Map();let LANG="en";try{LANG=localStorage.getItem("ka-lang")||"en"}catch(e){}
+function applyLang(){document.querySelectorAll("[data-t]").forEach(e=>{const k=e.dataset.t;const svg=e.querySelector("svg");if(!ORIG.has(e))ORIG.set(e,svg?e.lastChild.textContent:e.textContent);const v=LANG==="bn"&&T.bn[k]?T.bn[k]:ORIG.get(e);if(svg)e.lastChild.textContent=v;else e.textContent=v});
+ document.querySelectorAll("[data-ph]").forEach(e=>{if(!ORIG.has(e))ORIG.set(e,e.placeholder);e.placeholder=LANG==="bn"?T.bn[e.dataset.ph]:ORIG.get(e)});
+ document.querySelectorAll("[data-lang]").forEach(b=>b.textContent=LANG==="bn"?"English":"বাংলা");document.documentElement.lang=LANG}
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{LANG=LANG==="bn"?"en":"bn";try{localStorage.setItem("ka-lang",LANG)}catch(e){}applyLang()});
+applyLang();
 let BENCH=[],RES=null,ENGINE=null,EMB=null,LLMB=null,QV={};
 async function qvec(q){if(!EMB)return null;try{const o=await EMB("query: "+q,{pooling:"mean",normalize:true});return o.data}catch(e){return null}}
 async function loadEmb(){const st=$("emb-st");try{st.textContent="Loading the semantic search model (about 120 MB, cached after the first time)…";
@@ -261,7 +292,8 @@ function renderAll(){const d=docs(),O=RES&&RES.optimized,B=RES&&RES.baseline;
  const langs=new Set(KA.S.chunks.map(c=>c.l));$("kb-kpi").innerHTML=[["Documents",d.length],["Chunks",KA.S.chunks.length],["Languages",[...langs].join(", ")||"–"],["Index type","Hybrid"]].map(([l,v])=>`<div class="card kpi"><div class="l">${l}</div><div class="v" style="font-size:24px">${esc(v)}</div></div>`).join("");
  $("src-list").innerHTML=Object.entries(LIC).map(([f,[t,l]])=>`<p><b>${esc(t)}</b><br><span class="mut">${esc(f)} · ${esc(l)}</span></p>`).join("");
  if(RES)renderBench()}
-function renderBench(){const B=RES.baseline,O=RES.optimized;
+function renderBench(){const B=RES.baseline,O=RES.optimized,L=LLMB;
+ $("bm-simple").innerHTML=`<h2>Results in plain words</h2><div class="grid g4">${[[L?pct(L.accuracy):"–","correct answers with the AI model",L?`on ${L.n} test questions`:"not measured yet"],[pct(O.acc),"correct in quick mode (no AI)",`vs ${pct(B.acc)} for basic search`],[pct(O.abst),"says “not found” when the answer is not in the documents",`basic search: ${pct(B.abst)}`],[pct(B.ctx?1-O.ctx/B.ctx:0),"less text sent to the AI","saves time and tokens"]].map(([v,l,s])=>`<div><div class="big">${v}</div><div>${l}</div><div class="small mut">${s}</div></div>`).join("")}</div><p class="note">Measured on a small test set of rice-farming questions. Open the technical details for every metric and question.</p>`;
  $("bm-meta").innerHTML=`<div class="grid g4"><div><div class="mut small">Question set</div><b>${O.n} questions</b><div class="small">${O.nA} answerable (English and Bangla), ${O.nU} unanswerable</div></div><div><div class="mut small">Corpus</div><b>${docs().length} documents, ${KA.S.chunks.length} chunks</b></div><div><div class="mut small">Run</div><b>${esc(new Date().toLocaleString())}</b><div class="small">In this browser, deterministic</div></div><div><div class="mut small">Scoring</div><b>Key-fact match</b><div class="small">Correct if the answer contains the reference fact, or if the system abstains on an unanswerable question</div></div></div><p class="note">This is a development set, not a human-reviewed holdout test, so treat the scores as indicative. Current settings: top-K max ${KA.S.topK}, confidence ${KA.S.minConf.toFixed(2)}.</p>`;
  const M=[["Recall@5","recall","Answerable questions whose evidence document is in the retrieved sources",1],["MRR","mrr","Mean reciprocal rank of the evidence document",1],["Answer accuracy","acc","Correct answers ÷ answerable questions",1],["Coverage","coverage","Answerable questions the system chose to answer",1],["Selective accuracy","sel","Correct ÷ answered",1],["Unanswerable abstention","abst","Unanswerable questions correctly refused",1],["Context tokens per answer","ctx","Estimated tokens a generator would read (lower is better)",0],["Median latency (ms)","med","Retrieval and answer time in this browser",0],["P95 latency (ms)","p95","95th percentile",0]];
  $("bm-t").innerHTML=`<thead><tr><th>Metric</th><th>Baseline (vector, top-5)</th><th>Optimized</th><th>Change</th></tr></thead><tbody>`+M.map(([l,k,d,p])=>{const b=B[k],o=O[k],diff=o-b,good=p?diff>=0:diff<=0,ch=p?(diff>=0?"+":"")+(diff*100).toFixed(0)+" pts":(b?(diff>=0?"+":"")+(diff/b*100).toFixed(0)+"%":"–");return`<tr><td><b>${l}</b><div class="small mut">${d}</div></td><td>${p?pct(b):b.toFixed(k==="ctx"?0:1)}</td><td><b>${p?pct(o):o.toFixed(k==="ctx"?0:1)}</b></td><td class="${good?"up":"down"}">${ch}</td></tr>`}).join("")+"</tbody>";
@@ -274,18 +306,19 @@ async function aiAnswer(q,hits,bn,onTok){const use=hits.slice(0,4);let ctx="";us
  for await(const c of st){out+=c.choices[0]?.delta?.content||"";onTok(out)}return{out:out.trim(),ctx,k:use.length}}
 const md=t=>{const L=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\[S(\d+)\]/g,'<span class="tag">S$1</span>').split("\n");let h="",ul=false;for(const l of L){const m=l.match(/^\s*[-*•]\s+(.*)/);if(m){if(!ul){h+="<ul style='margin:6px 0 0 1.1em;padding:0'>";ul=true}h+=`<li>${m[1]}</li>`}else{if(ul){h+="</ul>";ul=false}if(l.trim())h+=`<div>${l}</div>`}}return h+(ul?"</ul>":"")};
 const hist=[];
-function drawPg(){$("pg-out").innerHTML=hist.map((h,i)=>`<div class="card" style="margin-top:16px"><div class="mut small">You asked</div><div style="font-weight:600;margin-bottom:10px">${esc(h.q)}</div><div class="ans">${h.html}</div><div class="note">${h.meta}</div><div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-copy="${i}">Copy answer</button></div><details style="margin-top:10px"><summary class="small" style="cursor:pointer">Sources (${h.hits.length})</summary>${srcHtml(h.hits)}</details></div>`).join("");
+function drawPg(){$("pg-out").innerHTML=hist.map((h,i)=>`<div class="q-bub">${esc(h.q)}</div><div class="card a-bub"><div class="ans">${h.html}</div><div class="note">${h.meta}</div><div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-copy="${i}">Copy answer</button></div><details style="margin-top:10px"><summary class="small" style="cursor:pointer">Sources (${h.hits.length})</summary>${srcHtml(h.hits)}</details></div>`).join("");
  $("pg-out").querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.closest(".card").querySelector(".ans").innerText);b.textContent="Copied"}catch(e){b.textContent="Copy is blocked here"}})}
 async function ask(q){q=q.trim();if(!q)return;$("pg-q").value="";const r=KA.answer(q,"optimized",await qvec(q)),bn=KA.isBn(q);
  const NF=bn?"ডকুমেন্টে এই প্রশ্নের উত্তর দেওয়ার মতো যথেষ্ট তথ্য পাওয়া যায়নি।":"I could not find enough evidence in the documents to answer this.";
  const item={q,html:"",meta:"",hits:r.hits};hist.unshift(item);
  const ext=()=>{item.html=r.abstain?`<span style="color:var(--warn)">${NF}</span>`:`${esc(r.text)} <span class="tag">S${r.n}</span>`;
   item.meta=r.abstain?`Abstained (${r.why}). The closest sources are listed so you can check them.`:`Verified source answer · confidence ${r.conf.toFixed(2)} · ${r.ms.toFixed(0)} ms · ${r.ctx} context tokens · quick mode`};
- if(ENGINE&&r.hits.length&&r.hits[0].sn>=0.12){item.html="<i>Thinking…</i>";drawPg();try{const a=await aiAnswer(q,r.hits,bn,t=>{item.html=md(t);drawPg()}),why0=KA.verify(a.out,a.ctx,a.k),why=why0==="nocite"?"":why0;if(why0==="nocite")a.out=KA.cite(a.out,r.hits.slice(0,a.k));
+ if(ENGINE&&r.hits.length&&r.hits[0].sn>=0.12){item.html='<span class="dots" aria-label="Thinking"><span></span><span></span><span></span></span> <span class="mut small">Reading the sources…</span>';drawPg();try{const a=await aiAnswer(q,r.hits,bn,t=>{item.html=md(t);drawPg()}),why0=KA.verify(a.out,a.ctx,a.k),why=why0==="nocite"?"":why0;if(why0==="nocite")a.out=KA.cite(a.out,r.hits.slice(0,a.k));
    if(a.out.includes("NOT_FOUND")){item.html=`<span style="color:var(--warn)">${NF}</span>`;item.meta="The AI read the retrieved sources and found no answer in them, so it abstained.";return drawPg()}
    if(!why){item.html=md(a.out);item.meta="AI answer: Qwen2.5-1.5B read "+a.k+" retrieved chunks in your browser · verified: every citation and number matches the sources"}
    else{ext();item.meta="The AI answer was rejected by the verifier ("+esc(why)+"), so the verified source sentence is shown instead."}}catch(e){ext()}}
  else ext();drawPg()}
+$("d-form").onsubmit=e=>{e.preventDefault();const q=$("d-q").value;$("d-q").value="";location.hash="#playground";ask(q)};
 $("pg-form").onsubmit=e=>{e.preventDefault();ask($("pg-q").value)};chips("pg-chips",q=>ask(q));
 async function compare(q){q=q.trim();if(!q)return;const qv=await qvec(q),b=KA.answer(q,"baseline",qv),o=KA.answer(q,"optimized",qv),bn=KA.isBn(q);
  const card=(t,r,tag,good)=>`<div class="card" style="${good?"border:2px solid var(--acc)":""}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t}</h2><span class="tag ${good?"ok":""}">${tag}</span></div><div class="ans" style="margin:12px 0">${r.abstain?`<span style="color:var(--warn)">${bn?"পর্যাপ্ত তথ্য পাওয়া যায়নি, তাই উত্তর দেয়নি।":"Not enough evidence, so it abstained."}</span>`:esc(r.text)}</div>
@@ -301,8 +334,8 @@ sk.oninput=()=>{KA.S.topK=+sk.value;sv()};sc.oninput=()=>{KA.S.minConf=sc.value/
 $("pg-ai").onclick=()=>$("s-ai").click();
 $("s-ai").onclick=async()=>{const st={set textContent(t){$("s-ai-st").textContent=t;$("pg-ai-st").textContent=t}};if(!navigator.gpu){st.textContent="This browser has no WebGPU, so use desktop Chrome or Edge. Quick mode stays on.";return}
  $("s-ai").disabled=true;$("pg-ai").disabled=true;try{st.textContent="Loading the AI library…";const w=await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2/+esm");
-  ENGINE=await w.CreateMLCEngine("Qwen2.5-1.5B-Instruct-q4f16_1-MLC",{initProgressCallback:p=>st.textContent="Downloading the model: "+Math.round(100*p.progress)+"% (cached after the first time)"});
-  st.textContent="The AI model is ready. Playground answers are now written by the model and then verified.";$("pg-mode").textContent="AI mode";$("pg-ai").textContent="AI is on";renderAll()}
+  ENGINE=await w.CreateMLCEngine("Qwen2.5-1.5B-Instruct-q4f16_1-MLC",{initProgressCallback:p=>{st.textContent="Downloading the model: "+Math.round(100*p.progress)+"% (cached after the first time)";$("pg-prog").style.display="block";$("pg-prog").firstChild.style.width=Math.round(100*p.progress)+"%"}});
+  st.textContent="The AI model is ready. Playground answers are now written by the model and then verified.";$("pg-mode").textContent="AI mode";$("pg-ai").textContent="AI is on";$("pg-prog").style.display="none";renderAll()}
  catch(e){$("s-ai").disabled=false;$("pg-ai").disabled=false;ENGINE=null;st.textContent="The AI model could not load here ("+e.message+"). Quick mode stays on."}};
 const log=m=>{const L=$("up-log");if(L.textContent==="No uploads yet.")L.innerHTML="";L.insertAdjacentHTML("afterbegin",`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${m}</div>`)};
 function chunkText(name,pages){const out=[];for(const[p,t]of pages){const w=t.replace(/\s+/g," ").trim().split(" ");if(w.length<5)continue;for(let i=0;i<Math.max(1,w.length-60);i+=240){const s=w.slice(i,i+300).join(" ");if(s.split(" ").length<5)continue;out.push({id:name+"-"+out.length,s:name,p,l:KA.isBn(s)?"bn":"en",t:s,o:"uploaded"})}}return out}
