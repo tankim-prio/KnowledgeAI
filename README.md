@@ -1,0 +1,68 @@
+---
+title: KnowledgeAI
+emoji: 📚
+colorFrom: blue
+colorTo: green
+sdk: gradio
+app_file: app.py
+pinned: false
+license: mit
+---
+
+# KnowledgeAI
+
+Evidence-grounded question answering over your own documents. It returns an answer with sources when
+the evidence supports it and says "not found" when it does not. It works in Bangla and English, runs on
+a CPU, and costs nothing (no paid APIs or cards).
+
+## How it works
+```
+Documents -> extract/clean -> chunk (+source, page, section, lang) -> embed -> FAISS + BM25 + SQLite
+Question  -> cache -> hybrid search (RRF) -> rerank -> dynamic top-K -> router
+          -> [easy: extractive answer, 0 LLM tokens] | [else: token budget -> local LLM]
+          -> verify claims & citations -> answer + sources  |  abstain (one retry max)
+```
+| Baseline | Optimized |
+|---|---|
+| vector search, fixed top-5, always LLM, no checks | hybrid + rerank + dynamic top-K + router + budget + verification |
+
+## Setup (Windows, CPU)
+```powershell
+py -3.12 -m venv .venv; .venv\Scripts\activate
+pip install -r requirements.txt
+pip install sentence-transformers psutil   # neural multilingual embeddings (~0.5 GB model download)
+# LLM: install Ollama (free) from ollama.com, then:
+ollama pull qwen2.5:1.5b
+```
+Without sentence-transformers the system falls back to a hashing embedder, which is weaker but has no dependencies.
+Without Ollama, the optimized mode still answers from the extractive path, and the baseline mode reports an error.
+
+## Use
+```powershell
+python -m knowledgeai.cli build data/raw          # index your documents
+python -m knowledgeai.cli ask "your question"     # add --baseline to compare
+python -m knowledgeai.cli eval data/benchmark/development/dev.jsonl
+python app.py                                     # UI: Playground, Documents, Compare, Benchmarks
+pytest -q
+```
+
+## Benchmark format (JSONL)
+`{"id","question","answer","lang","answerable","evidence_source"}`. See `data/benchmark/development/dev_template.jsonl`.
+Reported metrics are recall@5, MRR, coverage, accuracy, selective accuracy, unanswerable-abstain rate,
+tokens, median/P95 latency, and RAM. Accuracy is scored automatically with token F1, which is only an
+approximation, so review the `human_ok` column in `reports/benchmark/results.csv` by hand.
+Keep `data/benchmark/test/` as a holdout and use it only for the final run.
+
+## Results
+No results have been published yet. Every number here will come from `cli eval` and will state the dataset, its size, the models, and the date.
+
+## Limitations
+- The 1.5B LLM on a CPU takes several seconds per answer, and its Bangla generation is weaker than its English.
+- Claim verification is lexical (word and number overlap), so it can miss paraphrased support.
+- Conflict detection is a heuristic that compares the numbers in the top sources.
+- Token counts are estimates (no tokenizer).
+- The tests use fictional sample files (`tests/fixtures`), not real agricultural data.
+
+## Free public demo
+Push this repo to a Hugging Face Space (Gradio SDK, free CPU). Before you do, check the current terms
+and remember that the Space has no Ollama, so it runs in extractive mode unless you add a small model.

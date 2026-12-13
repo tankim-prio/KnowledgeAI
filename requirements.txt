@@ -1,0 +1,16 @@
+# Tested on Python 3.13 (Linux). Core pipeline.
+numpy==2.5.3
+faiss-cpu==1.16.1
+rank-bm25==0.2.2
+pymupdf==2.2
+python-docx==1.2.0
+requests==2.34.2
+pytest==9.1.1
+# UI (Phase 6)
+gradio==6.33.0
+# Neural embeddings + Space LLM (CPU-only torch). Not tested in the build sandbox.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+sentence-transformers
+transformers
+psutil

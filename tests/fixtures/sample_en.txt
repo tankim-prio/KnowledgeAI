@@ -1,0 +1,7 @@
+SAMPLE FICTIONAL DATA FOR TESTS ONLY
+
+Variety Alpha
+Variety Alpha is a fictional rice variety used only for testing. Its growth duration is 140 days. It tolerates flooding for up to 10 days.
+
+Fertilizer Guide
+For the fictional variety Alpha, apply 120 kg of urea per hectare in three splits. Do not apply urea during heavy rain.

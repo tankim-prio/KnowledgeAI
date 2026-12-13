@@ -1,0 +1,3 @@
+{"id": "d001", "question": "How much urea for Alpha per hectare?", "answer": "120 kg of urea per hectare in three splits", "lang": "en", "answerable": true, "evidence_source": "sample_en.txt"}
+{"id": "d002", "question": "বিটা জাতের জীবনকাল কত দিন?", "answer": "বিটা জাতের জীবনকাল ১২০ দিন", "lang": "bn", "answerable": true, "evidence_source": "sample_bn.txt"}
+{"id": "d003", "question": "What is the price of tractors in Japan?", "answer": "", "lang": "en", "answerable": false}

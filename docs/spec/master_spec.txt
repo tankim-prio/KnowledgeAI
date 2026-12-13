@@ -1,0 +1,976 @@
+KNOWLEDGEAI
+
+Master Development Blueprint & Master Prompt
+
+Project: Intelligent Knowledge Retrieval & Answer Optimization Platform
+Document version: 1.0
+Purpose: Portfolio-grade, low-cost AI engineering project
+Primary development environment: Windows PC, Intel Core i3 8th Gen, 8 GB
+RAM, 1 TB HDD, no dedicated GPU
+
+------------------------------------------------------------------------
+
+PART I — PROJECT BLUEPRINT
+
+1. Project Overview
+
+KnowledgeAI is a modular AI web application that lets a user upload a
+knowledge collection (PDF, DOCX, TXT, CSV and supported formats),
+processes the information, retrieves relevant passages for a question,
+generates an evidence-grounded answer, checks the answer against its
+sources, and displays the result with citations.
+
+The project is intended as a real portfolio project for Data Science, AI
+Engineering, Machine Learning Engineering, NLP and Generative AI roles.
+It must demonstrate measurable engineering work rather than merely
+present a chatbot interface.
+
+Main objectives
+
+1.  Improve answer correctness on a clearly defined test set.
+2.  Retrieve relevant information quickly.
+3.  Reduce unnecessary context and token consumption.
+4.  Present clear, structured answers with source references.
+5.  Detect missing, conflicting or insufficient evidence.
+6.  Work within limited hardware and a zero-paid-API target.
+7.  Provide a usable local version and a public interactive demo where
+    technically feasible.
+8.  Publish reproducible benchmarks, code, documentation and a demo
+    video.
+
+Important: 90–95% accuracy is a target to investigate, not a guaranteed
+result. Accuracy depends on the dataset, question type, reference
+answers, model, retrieval quality and evaluation method. Never claim a
+score unless it comes from a documented test.
+
+2. User’s Hardware and Development Constraints
+
+  Component              Available configuration
+  ---------------------- ------------------------------------
+  CPU                    Intel Core i3, 8th Generation
+  RAM                    8 GB
+  Storage                1 TB HDD
+  Dedicated GPU          None
+  Operating system       Windows 10/11
+  Development approach   CPU-first, lightweight and modular
+
+Hardware rules
+
+-   Use VS Code and Python for the main development workflow.
+-   Use FAISS CPU; do not require a GPU version.
+-   Start with a small dataset and process files in batches.
+-   Select compact multilingual embedding models after measuring RAM and
+    retrieval quality.
+-   Avoid downloading multiple large models.
+-   Do not run a large LLM locally on this PC.
+-   Use a small quantized model only if it runs acceptably in a measured
+    test.
+-   Use Google Colab Free only when a task genuinely needs more compute;
+    free GPU availability and limits are not guaranteed.
+-   Keep the project on the HDD, but expect slower file and model
+    loading than an SSD.
+-   Monitor RAM, CPU, disk use and process time during every major
+    phase.
+
+VS Code itself should be usable on this PC. The main bottleneck is
+likely to be large model inference, large embedding batches and heavy
+frontend tooling—not ordinary Python coding or small FAISS indexes.
+
+3. Cost Policy
+
+The project target is zero additional paid service cost.
+
+Allowed approach
+
+-   Open-source Python libraries.
+-   Local CPU processing.
+-   Open-source embedding models.
+-   Open-source LLMs with licenses suitable for the intended use.
+-   GitHub for source control and static hosting, subject to its current
+    terms and limits.
+-   Browser-side inference using WebLLM where supported.
+-   Free Colab resources only within their current free limits.
+-   Public datasets only when their licenses permit the intended use.
+
+Prohibited without explicit approval
+
+-   Paid API keys.
+-   Paid cloud GPU.
+-   Paid hosting.
+-   Paid database plans.
+-   Services that require a payment card or can silently create charges.
+-   Any subscription or paid dependency.
+
+Cost safety: Before using any external service, verify whether it
+requires a card, has usage limits, can incur charges, and permits public
+portfolio use. Never assume a service is permanently free.
+
+4. System Architecture
+
+                        KNOWLEDGEAI WEB APPLICATION
+                        (Local version + Public demo)
+                                      |
+                    +-----------------+-----------------+
+                    |                                   |
+              Dataset Manager                      Query Manager
+                    |                                   |
+           File validation / upload              Intent / language check
+                    |                                   |
+           Text extraction / parsing              Query normalization
+                    |                                   |
+           Cleaning / deduplication                     |
+                    |                                   |
+           Semantic chunking                            |
+                    |                                   |
+           Embedding generation                         |
+                    |                                   |
+           FAISS index + SQLite metadata                 |
+                    |                                   |
+                    +-----------------+-----------------+
+                                      |
+                           KNOWLEDGE RETRIEVAL
+                        Semantic + BM25 Hybrid Search
+                                      |
+                             Candidate Reranking
+                                      |
+                           Context / Token Budget
+                                      |
+                            RAG + LLM Generation
+                                      |
+                        Source / Claim Verification
+                                      |
+                     +----------------+----------------+
+                     |                                 |
+              Evidence insufficient              Evidence sufficient
+                     |                                 |
+             Explain uncertainty             Structured answer + sources
+                     |                                 |
+                     +----------------+----------------+
+                                      |
+                           Performance / Evaluation
+                 Accuracy, faithfulness, latency, tokens, memory
+
+Two deployment runtimes
+
+Local development version - Python backend. - FastAPI. - FAISS CPU. -
+SQLite. - Local document processing. - Local embedding and, if hardware
+allows, a small local LLM.
+
+Public browser demo - Static frontend hosted on GitHub Pages. -
+Browser-side AI inference with WebLLM where WebGPU is supported. -
+Browser-compatible embedding and vector search. - IndexedDB for
+browser-local data where appropriate. - A small preloaded sample
+knowledge base. - Sample-answer or recorded-demo fallback for devices
+that cannot run the model.
+
+GitHub Pages is static hosting. It does not run a Python FastAPI server
+or a Python FAISS index. Therefore, the public demo cannot simply reuse
+the full local backend without a separate hosted backend. The browser
+demo must use browser-compatible components or be explicitly limited to
+a recorded/sample mode.
+
+5. Technology Stack
+
+  -----------------------------------------------------------------------
+  Area                    Initial choice          Reason
+  ----------------------- ----------------------- -----------------------
+  Code editor             VS Code                 Main development
+                                                  environment
+
+  Coding assistant        Claude Code             Code generation,
+                                                  debugging and
+                                                  explanations
+
+  Language                Python                  Data and AI pipeline
+
+  Data processing         Pandas, NumPy           Cleaning and
+                                                  transformation
+
+  PDF extraction          PyMuPDF                 Extract text and page
+                                                  information
+
+  DOCX extraction         python-docx             Read Word documents
+
+  Embeddings              Sentence Transformers   Text-to-vector
+                                                  conversion
+
+  Vector retrieval        FAISS CPU               Similarity search
+
+  Keyword retrieval       BM25                    Exact-term search
+
+  Metadata storage        SQLite                  Store chunks and
+                                                  document metadata
+
+  RAG                     Modular Python pipeline Control and test each
+                                                  step
+
+  Backend                 FastAPI                 Local API
+
+  Frontend                React + TypeScript +    Responsive web UI
+                          Tailwind CSS            
+
+  Browser AI              WebLLM                  Browser-side LLM
+                                                  inference where
+                                                  supported
+
+  Testing                 Pytest                  Automated tests
+
+  Evaluation              Custom benchmark +      Measure retrieval and
+                          selected RAGAS metrics  answer quality
+
+  Version control         Git + GitHub            Code history and
+                                                  portfolio
+  -----------------------------------------------------------------------
+
+Do not install all dependencies at once. Install only what the current
+phase requires. Pin tested versions in the dependency file.
+
+------------------------------------------------------------------------
+
+PART II — DATASET PLAN
+
+6. Three Separate Dataset Layers
+
+Do not mix all data into one folder or index.
+
+A. Knowledge Corpus
+
+This is the source material the AI is allowed to use when answering: -
+Official agricultural guides. - Research and extension documents. -
+Public technical documents. - Other trusted documents in the selected
+domain.
+
+B. Development Benchmark
+
+Used during development to compare chunking, retrieval, prompts and
+settings: - Questions. - Reference answers. - Supporting document IDs. -
+Language. - Answerability label. - Expected evidence.
+
+C. Final Test Benchmark
+
+A separate holdout set used only for final evaluation. Do not repeatedly
+tune the system against this test set. Keep it separate from the
+searchable knowledge corpus unless the evaluation explicitly requires
+otherwise.
+
+Initial scale
+
+-   20–50 carefully selected documents.
+-   About 100 development questions.
+-   About 100 independent test questions.
+-   Bengali and English examples.
+-   Both answerable and unanswerable questions.
+
+These are starter targets, not fixed requirements. Quality and source
+verification matter more than dataset size.
+
+7. Dataset Sources and Audit
+
+Potential sources for an agriculture-focused first version: - Bangladesh
+Rice Research Institute (BRRI). - Food and Agriculture Organization
+(FAO). - CGIAR. - Hugging Face datasets with suitable dataset cards and
+licenses. - Other official government, university or research sources.
+
+For every source, record: - Dataset or document name. - Publisher or
+owner. - Original URL. - Download date. - License and reuse
+conditions. - Language. - Format. - Approximate size. - Known
+limitations. - Whether redistribution is allowed.
+
+Do not assume that a publicly viewable document is automatically
+licensed for redistribution. If the license is unclear, use it only in a
+way permitted by its terms or choose another source.
+
+8. Data Processing Pipeline
+
+    Raw files
+       |
+    File type and size validation
+       |
+    Text extraction
+       |
+    Text cleaning and normalization
+       |
+    Duplicate detection
+       |
+    Language and metadata detection
+       |
+    Semantic chunking
+       |
+    Chunk quality checks
+       |
+    Embedding generation
+       |
+    FAISS index + SQLite records
+
+Chunking
+
+Start by testing chunks around 300–500 tokens with 50–80 tokens of
+overlap. These are initial experimental settings, not universal best
+values. Compare smaller and larger chunks on the development benchmark.
+
+Preserve: - Document ID. - Chunk ID. - Source title. - Source URL or
+filename. - Page number, where available. - Section heading, where
+available. - Language. - License/source metadata. - Chunk text.
+
+Suggested folder structure
+
+    KnowledgeAI/
+      README.md
+      requirements.txt
+      .gitignore
+      .env.example
+
+      data/
+        raw/
+        processed/
+        chunks/
+        benchmark/
+          development/
+          test/
+
+      artifacts/
+        embeddings/
+        faiss_index/
+        metadata/
+
+      backend/
+        ingestion/
+        preprocessing/
+        chunking/
+        embeddings/
+        retrieval/
+        reranking/
+        rag/
+        generation/
+        verification/
+        optimization/
+        evaluation/
+        api/
+
+      frontend/
+        src/
+          components/
+          pages/
+          services/
+          hooks/
+          styles/
+
+      browser_demo/
+        src/
+          retrieval/
+          inference/
+          storage/
+
+      tests/
+        unit/
+        integration/
+        evaluation/
+
+      reports/
+        data_audit/
+        benchmark/
+        performance/
+
+      docs/
+        architecture/
+        setup/
+        evaluation/
+        deployment/
+
+      scripts/
+
+Create folders and files only when needed. Do not create empty
+placeholder modules just to fill the tree.
+
+------------------------------------------------------------------------
+
+PART III — PHASE-BY-PHASE IMPLEMENTATION
+
+9. Phase 0 — Environment Setup
+
+Software: Windows, VS Code, Python, Git, Node.js (when frontend work
+begins), Claude Code.
+
+Tasks: 1. Check Windows version and system architecture. 2. Check Python
+installation and version. 3. Check Git installation. 4. Check VS Code
+installation. 5. Check available disk space and RAM. 6. Create the
+project folder. 7. Create a Python virtual environment. 8. Initialize
+Git. 9. Create a private or public GitHub repository as appropriate. 10.
+Prepare a minimal dependency list. 11. Verify a small Python script
+runs. 12. Record environment versions.
+
+Deliverables: environment report, project folder, virtual environment,
+Git repository, initial README.
+
+Gate: Do not start Phase 1 until the Python environment and Git workflow
+work.
+
+10. Phase 1 — Data Collection and Preprocessing Engine
+
+Software: VS Code, Python, browser, official websites, Hugging Face.
+
+Tasks: 1. Search for relevant documents and datasets. 2. Verify source
+authority and license. 3. Download or collect permitted files. 4. Store
+originals in data/raw/. 5. Inspect file types and sample content. 6.
+Extract PDF, DOCX, TXT and CSV content. 7. Record extraction failures.
+8. Normalize whitespace and text. 9. Remove exact duplicates. 10. Flag
+near-duplicates for review rather than deleting blindly. 11. Preserve
+headings, tables and page numbers where possible. 12. Detect language.
+13. Chunk by sections or semantic boundaries. 14. Add source metadata to
+every chunk. 15. Prepare development and final benchmark files. 16.
+Generate a data audit report.
+
+Deliverables: raw files, processed text, chunk records, metadata,
+benchmark files, audit report.
+
+Gate: Verify sample chunks against the original documents. Do not
+continue if source attribution is lost or text extraction is badly
+corrupted.
+
+11. Phase 2 — Knowledge Retrieval Engine
+
+Software: VS Code, Python, Sentence Transformers, FAISS CPU, BM25,
+SQLite.
+
+Tasks: 1. Select a compact multilingual embedding model. 2. Test model
+loading and memory use. 3. Generate embeddings in small batches. 4.
+Store chunk metadata in SQLite. 5. Build a FAISS CPU index. 6. Implement
+semantic search. 7. Implement BM25 keyword search. 8. Combine rankings
+using a tested fusion method such as Reciprocal Rank Fusion. 9. Add
+metadata filters. 10. Return source IDs and chunk IDs with every result.
+11. Test Recall@K and ranking quality. 12. Save the index and
+model/version metadata. 13. Support incremental updates and index
+rebuilding.
+
+Deliverables: embedding pipeline, FAISS index, SQLite database, BM25
+index, hybrid retrieval module, retrieval report.
+
+Gate: Search results must be traceable to original source documents and
+must pass retrieval tests.
+
+12. Phase 3 — Adaptive RAG and AI Generation Engine
+
+Software: VS Code, Python, open-source LLM runtime; optional Colab for
+testing.
+
+Tasks: 1. Select an open-source model with a suitable license. 2. Check
+model size and hardware needs before downloading. 3. Integrate the model
+through a local runtime or a browser runtime as appropriate. 4. Send the
+user question to the retrieval module. 5. Retrieve a limited set of
+relevant chunks. 6. Construct context with source identifiers. 7.
+Generate an answer grounded in the supplied evidence. 8. Include
+citations or source references. 9. Support Bengali and English. 10.
+Return a clear insufficient-evidence response when appropriate. 11. Log
+retrieval results and model settings for evaluation. 12. Test factual,
+ambiguous, multi-hop and unanswerable questions.
+
+Deliverables: working RAG pipeline, model adapter, prompt templates,
+sample outputs, generation tests.
+
+Gate: The system must not invent a source when evidence is missing.
+
+13. Phase 4 — Performance and Token Optimization
+
+Software: VS Code, Python, benchmark scripts.
+
+Tasks: 1. Implement query caching with safe cache keys. 2. Implement
+dynamic Top-K selection. 3. Limit context to relevant passages. 4. Test
+context compression without removing important facts. 5. Track input and
+output tokens where tokenizer access is available. 6. Add a
+token/context budget. 7. Test lightweight reranking. 8. Avoid repeated
+embedding of unchanged documents. 9. Stream responses where supported.
+10. Limit retries to avoid slow loops. 11. Measure latency and memory
+before and after each change.
+
+Deliverables: optimization module, cache, performance logs, before/after
+report.
+
+Gate: Optimization must not reduce answer correctness beyond an
+explicitly accepted trade-off. Report the trade-off honestly.
+
+14. Phase 5 — Answer Verification and Quality Engine
+
+Software: VS Code, Python, test dataset.
+
+Tasks: 1. Break generated answers into factual claims where practical.
+2. Match claims to retrieved evidence. 3. Validate that citations point
+to real chunks. 4. Detect unsupported statements. 5. Detect
+contradictory source passages. 6. Evaluate whether the question was
+actually answered. 7. Detect insufficient evidence. 8. Retry retrieval
+at most once when useful. 9. Return uncertainty when verification fails.
+10. Format the answer with a direct response, explanation and sources.
+
+Deliverables: verification module, citation validator, uncertainty
+handling, verification test report.
+
+Gate: The system must be allowed to abstain rather than produce a
+confident unsupported answer.
+
+15. Phase 6 — Benchmark and Evaluation
+
+Software: VS Code, Python, Pytest, optional Google Colab, RAGAS where
+suitable.
+
+Compare two systems on the same questions:
+
+Baseline RAG - Basic vector search. - Fixed Top-K. - Basic context. -
+Standard generation.
+
+Optimized KnowledgeAI - Hybrid search. - Reranking. - Context
+optimization. - Answer verification. - Controlled retry.
+
+Measure:
+
+Retrieval: - Recall@K. - Mean Reciprocal Rank (MRR). - Context
+Precision. - Context Recall.
+
+Answer quality: - Answer Correctness. - Faithfulness. - Answer
+Relevance. - Citation support.
+
+Efficiency: - Input tokens. - Output tokens. - Total tokens. - Median
+response time. - 95th-percentile response time. - Peak RAM. - Model load
+time.
+
+Use a held-out final test set and human-reviewed reference answers.
+Document evaluation settings and failures. RAGAS or an LLM judge can
+help, but judge-model scores are not a substitute for human review and
+may themselves be wrong.
+
+Deliverables: reproducible evaluation scripts, benchmark CSV/JSON,
+charts, error analysis and final report.
+
+Gate: Do not publish an accuracy claim unless the metric, dataset,
+sample size and test procedure are documented.
+
+16. Phase 7 — Web Application and User Interface
+
+Software: VS Code, React, TypeScript, Tailwind CSS.
+
+Pages: 1. Home Dashboard. 2. AI Playground. 3. Document Upload. 4.
+Knowledge Base Manager. 5. AI Comparison Lab. 6. Benchmark Dashboard. 7.
+Project Documentation. 8. Settings and System Status.
+
+User experience: - Simple navigation. - Mobile-responsive layout. -
+Clear upload status. - Processing progress. - Streaming response
+display. - Source citation panel. - Clear errors and retry controls. -
+Performance charts with definitions. - No unexplained technical jargon
+in the main user flow.
+
+The UI should make it easy for a recruiter to upload or select sample
+knowledge, ask a question, inspect sources, compare answers and view
+benchmark evidence.
+
+Deliverables: responsive web UI, connected local API, upload/chat flow,
+comparison and analytics pages.
+
+17. Phase 8 — Testing and Public Deployment
+
+Software: GitHub, GitHub Pages, WebLLM, browser-compatible
+storage/search.
+
+Tasks: 1. Run unit tests. 2. Run integration tests. 3. Test data upload
+and parsing. 4. Test citation correctness. 5. Test mobile and desktop
+layouts. 6. Test browser and WebGPU compatibility. 7. Build a small
+public demo corpus. 8. Implement browser-side inference if supported. 9.
+Implement browser-compatible retrieval. 10. Provide sample mode for
+unsupported devices. 11. Deploy the static frontend to GitHub Pages. 12.
+Publish source code and setup instructions. 13. Publish benchmark
+methodology and results. 14. Record a short demo video.
+
+Important: GitHub Pages cannot host FastAPI or Python FAISS. The public
+no-server demo must use browser-compatible inference and search. It may
+have lower capacity than the local Python version. If WebGPU is
+unavailable or the user’s device lacks memory, show a sample/demo mode
+instead of pretending the full AI is running.
+
+Deliverables: public demo, GitHub repository, README, architecture
+diagram, benchmark report and demo video.
+
+------------------------------------------------------------------------
+
+PART IV — USER INTERFACE REQUIREMENTS
+
+18. Main Interface Sections
+
+AI Playground
+
+-   Chat interface.
+-   Bengali and English input.
+-   Streaming output.
+-   Source citations.
+-   Clear uncertainty messages.
+-   Copy answer control.
+
+Document Intelligence
+
+-   Upload supported files.
+-   View file status.
+-   Show processing status.
+-   List indexed documents.
+-   Remove a document and its associated index entries.
+
+Knowledge Base Manager
+
+-   Document list.
+-   Chunk count.
+-   Source metadata.
+-   Index status.
+-   Re-index control.
+-   Data deletion control.
+
+AI Comparison Lab
+
+-   Run the same question through baseline and optimized pipelines.
+-   Show both answers.
+-   Show retrieved sources.
+-   Compare latency and token use.
+-   Clearly label the model and configuration.
+
+Benchmark Dashboard
+
+-   Show metric definitions.
+-   Show dataset size.
+-   Show test date and model version.
+-   Show retrieval and answer metrics separately.
+-   Show failed examples.
+-   Export results.
+
+Project Documentation
+
+-   Architecture.
+-   Technology stack.
+-   Setup instructions.
+-   Limitations.
+-   Benchmark methodology.
+-   GitHub source link.
+
+------------------------------------------------------------------------
+
+PART V — SECURITY, RELIABILITY AND QUALITY
+
+19. Security
+
+-   Validate file type and size.
+-   Never execute uploaded files.
+-   Treat document content as untrusted input.
+-   Defend against prompt injection in retrieved documents.
+-   Keep secrets out of source control.
+-   Do not upload private documents to external services without
+    permission.
+-   Provide document deletion.
+-   Respect source licenses.
+-   Do not expose local paths or sensitive metadata in public responses.
+
+20. Reliability
+
+-   Log failures without storing unnecessary personal data.
+-   Make indexing repeatable.
+-   Keep a record of embedding model and version.
+-   Detect corrupted indexes.
+-   Support rebuilding indexes from source documents.
+-   Keep tests for parsing, chunking, retrieval and citation mapping.
+-   Use deterministic settings where possible.
+-   Document all known limitations.
+
+21. Potential Problems and Responses
+
+  Problem                       Mitigation
+  ----------------------------- -------------------------------------------
+  8 GB RAM limitation           Small batches and compact models
+  HDD loading speed             Avoid unnecessary model reloads
+  No dedicated GPU              CPU inference or optional Colab
+  Weak Bengali retrieval        Benchmark multilingual embeddings
+  Bad PDF extraction            Inspect original pages and improve parser
+  Poor chunk boundaries         Compare chunk sizes and preserve sections
+  Hallucinated answers          Evidence verification and abstention
+  Slow generation               Smaller model, streaming, caching
+  High token use                Context limits and compression
+  Unsupported WebGPU            Sample/demo fallback
+  Free hosting limits           Keep demo small and disclose limits
+  Dataset license uncertainty   Audit license before redistribution
+
+------------------------------------------------------------------------
+
+PART VI — PERFORMANCE AND ACCEPTANCE CRITERIA
+
+22. Initial Targets
+
+These are goals for experiments, not guaranteed results.
+
+  Metric               Initial goal
+  -------------------- -------------------------------------------
+  Answer correctness   Investigate 90–95% on a defined test set
+  Faithfulness         High evidence support
+  Retrieval            Improve Recall@K and MRR
+  Token use            Target 30–60% unnecessary-token reduction
+  Latency              Reduce median and P95 response time
+  Hallucination        Minimize unsupported claims
+  UX                   Simple, responsive and understandable
+  Cost                 No paid API or server
+
+The final report must state: - Test-set size. - Domain and language. -
+Model name and version. - Embedding model. - Chunk settings. - Retrieval
+settings. - Evaluation method. - Actual score. - Confidence
+limitations. - Failure cases.
+
+Never manipulate the test set to improve the reported score.
+
+------------------------------------------------------------------------
+
+PART VII — MASTER PROMPT FOR CLAUDE CODE
+
+The following is the primary instruction to give Claude Code. Keep it as
+the project specification. Work on one phase at a time.
+
+MASTER PROMPT START
+
+YOUR ROLE
+
+Act as a Senior AI Engineer, Data Scientist, Machine Learning Engineer,
+RAG Specialist, Software Architect and Full-Stack Developer.
+
+Help me build:
+
+KnowledgeAI – Intelligent Knowledge Retrieval & Answer Optimization
+Platform.
+
+Explain technical work in simple Bengali. Write code, identifiers and
+technical documentation in clear English.
+
+PROJECT GOAL
+
+Build a modular AI platform that: - Accepts user documents and
+datasets. - Cleans and preprocesses information. - Creates meaningful
+chunks and embeddings. - Uses FAISS CPU and Hybrid Search. - Retrieves
+evidence for user questions. - Generates answers with an open-source
+LLM. - Verifies answers against retrieved sources. - Detects
+insufficient or conflicting evidence. - Reduces unnecessary token
+consumption. - Improves response speed. - Provides clear, structured
+answers with citations. - Evaluates retrieval, answer quality and
+efficiency. - Provides a professional interactive web interface. -
+Offers a public browser-based demo where technically possible.
+
+HARDWARE
+
+My computer: - Intel Core i3 8th Gen. - 8 GB RAM. - 1 TB HDD. - No
+dedicated GPU. - Windows 10/11.
+
+Use CPU-first and memory-efficient development. Avoid large models,
+unnecessary dependencies and GPU requirements. Use Colab only when
+genuinely needed and only within available free limits.
+
+COST POLICY
+
+-   No paid API.
+-   No paid LLM service.
+-   No paid GPU.
+-   No paid server.
+-   No paid database.
+-   No paid subscription.
+-   No mandatory payment card.
+-   No automatic billing.
+
+Before introducing an external service, disclose its pricing, card
+requirements, usage limits and potential billing risk. Prefer
+open-source and free options.
+
+INITIAL TECHNOLOGY STACK
+
+-   Python.
+-   VS Code.
+-   Claude Code.
+-   Git and GitHub.
+-   Pandas and NumPy.
+-   PyMuPDF and python-docx.
+-   Sentence Transformers.
+-   FAISS CPU.
+-   BM25.
+-   SQLite.
+-   Modular custom RAG pipeline.
+-   FastAPI for local backend.
+-   React, TypeScript and Tailwind CSS for frontend.
+-   WebLLM for browser inference where supported.
+-   Pytest for tests.
+-   Custom evaluation and selected RAGAS metrics.
+
+Install only what the current phase needs. Verify compatibility before
+installing.
+
+SYSTEM MODULES
+
+1.  Dataset Manager.
+2.  Data Processing Engine.
+3.  Embedding Engine.
+4.  Knowledge Retrieval Engine.
+5.  Hybrid Search Engine.
+6.  Reranking Engine.
+7.  Adaptive RAG Engine.
+8.  LLM Generation Engine.
+9.  Token Optimization Engine.
+10. Answer Verification Engine.
+11. Benchmark and Evaluation Engine.
+12. FastAPI Backend.
+13. Web Frontend.
+14. Browser Demo Runtime.
+15. Security and Logging.
+
+DATASET POLICY
+
+Maintain separate: - Knowledge Corpus. - Development Benchmark. - Final
+Test Benchmark.
+
+Use trusted and legally usable sources. Record source, publisher, URL,
+download date, language and license.
+
+Initial dataset scale: - 20–50 documents. - Approximately 100
+development questions. - Approximately 100 independent test questions.
+
+Treat these as starter targets. Audit quality before expanding.
+
+PHASES
+
+Phase 0 — Environment Setup: Inspect PC, Python, Git, VS Code, available
+memory, dependencies and compatibility. Create a minimal project
+structure.
+
+Phase 1 — Data Collection and Preprocessing: Collect, audit, extract,
+clean, deduplicate, detect language, chunk, add metadata and prepare
+benchmark data.
+
+Phase 2 — Knowledge Retrieval: Generate embeddings, build FAISS CPU
+index, store metadata in SQLite, implement BM25 and Hybrid Search,
+evaluate retrieval.
+
+Phase 3 — Adaptive RAG: Integrate a suitable open-source LLM, retrieve
+evidence, construct context, generate bilingual answers, provide
+citations and abstain when evidence is insufficient.
+
+Phase 4 — Performance Optimization: Implement dynamic Top-K, reranking
+tests, context compression, token budgeting, caching, streaming and
+latency measurement.
+
+Phase 5 — Answer Verification: Check factual claims against retrieved
+evidence, validate citations, detect contradictions, handle uncertainty
+and use at most one controlled retry.
+
+Phase 6 — Evaluation: Compare baseline and optimized RAG using
+retrieval, answer-quality, token, latency and memory metrics. Use a
+separate holdout test set and human-reviewed answers.
+
+Phase 7 — Web Interface: Build AI Playground, Document Upload, Knowledge
+Base Manager, Comparison Lab, Benchmark Dashboard and Documentation
+pages.
+
+Phase 8 — Deployment: Run tests, build browser-compatible demo, use
+WebLLM where supported, deploy static frontend to GitHub Pages, and
+provide fallback sample mode.
+
+ANSWER QUALITY
+
+Answers must: - Directly answer the question. - Use retrieved
+evidence. - Include source references. - Be clear and well organized. -
+Avoid repetition. - Avoid invented facts. - State uncertainty when
+evidence is missing. - Distinguish facts from estimates.
+
+PROJECT STRUCTURE
+
+Use the directory structure specified in this document. Create files
+only when needed. Keep modules independent and testable.
+
+TESTING
+
+Every phase must include relevant unit tests, integration tests, error
+handling and resource checks.
+
+Before moving to the next phase, confirm: 1. Code runs. 2. Expected
+outputs exist. 3. Tests pass. 4. Errors are documented. 5. Memory and
+CPU use are reasonable. 6. Deliverables are saved.
+
+TOKEN EFFICIENCY
+
+-   Inspect existing files before editing.
+-   Do not rewrite unchanged code.
+-   Do not regenerate the full project.
+-   Use targeted changes.
+-   Avoid unnecessary dependencies.
+-   Avoid repeating long explanations.
+-   Summarize modified files and test results.
+-   Cache repeated computations.
+-   Use deterministic processing when possible.
+-   Do not sacrifice correctness for token savings.
+
+DEVELOPMENT CONTROL
+
+Work one phase at a time.
+
+After each phase, report: - Completed work. - Files created or
+changed. - Software used. - Dataset used. - Commands executed. - Test
+results. - Actual resource usage. - Known issues. - Next phase.
+
+Wait for my approval before moving forward.
+
+Never claim an operation succeeded unless it was actually run and
+verified.
+
+FIRST TASK
+
+Do not build the complete application immediately.
+
+Start with Phase 0 only: 1. Inspect my environment. 2. Check Python,
+Node.js, Git and VS Code. 3. Check FAISS CPU compatibility. 4. Check
+available memory and storage. 5. Identify Windows compatibility issues.
+6. Recommend the lightest dependencies. 7. Prepare the initial folder
+structure. 8. Explain the Phase 0 steps in simple Bengali. 9. Wait for
+my approval before continuing.
+
+MASTER PROMPT END
+
+------------------------------------------------------------------------
+
+PART VIII — DEVELOPMENT OPERATING RULES
+
+23. How to Work with Claude Code
+
+1.  Save this master specification in the project documentation.
+2.  Give Claude Code the specification once.
+3.  Ask it to execute Phase 0 only.
+4.  Inspect its proposed commands before running them.
+5.  Ask it to explain commands that modify files or install packages.
+6.  Run the tests.
+7.  Review actual outputs.
+8.  Commit working changes to Git.
+9.  Approve the next phase only after the current phase passes.
+
+Suggested short commands:
+
+    Start Phase 0 only. Inspect my environment first.
+    Do not modify unrelated files.
+
+    Start Phase 1 only. Audit the dataset before processing.
+    Report source and license information.
+
+    Run all tests for the current phase.
+    Fix only verified issues.
+    Do not move to the next phase.
+
+    Summarize modified files, test results, RAM use and remaining issues.
+    Wait for my approval.
+
+24. Final Definition of Done
+
+KnowledgeAI is ready for portfolio publication only when:
+
+-   A user can upload or select permitted knowledge documents.
+-   The system can process and index those documents.
+-   Search results can be traced to sources.
+-   Answers are grounded in retrieved evidence.
+-   Unsupported questions are handled honestly.
+-   Baseline and optimized systems can be compared.
+-   Benchmarks can be reproduced.
+-   Token use and latency are measured.
+-   The interface is understandable and responsive.
+-   Public demo limitations are disclosed.
+-   Source code, documentation and demo video are published.
+-   No unverified accuracy claim is made.
+
+END OF MASTER DEVELOPMENT SPECIFICATION
