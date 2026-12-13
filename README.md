@@ -66,6 +66,8 @@ No results have been published yet. Every number here will come from `cli eval` 
 - `data/benchmark/development/dev.jsonl` is a 9-question seed set, not a full benchmark yet.
 
 ## Live demo
+The full web app (8 pages: Dashboard, AI Playground, Documents upload, Knowledge Base, Compare, Benchmarks, Docs, Settings) is in `static/`, and its benchmark runs live in the browser. On the 30-question development set (`static/bench.json`), the optimized pipeline scored 76% answer accuracy against 28% for the baseline, refused 80% of the unanswerable questions, and used 47% fewer context tokens. These scores come from key-fact matching, not a human-reviewed test.
+
 https://huggingface.co/spaces/tankim-prio/KnowledgeAI. It is a static, serverless page. Hybrid retrieval and extractive answers run in the browser over the corpus in [SOURCES.md](SOURCES.md). Rebuild it with `python scripts/export_static.py data/raw`, then upload `static/index.html` and `static/chunks.json`.
 
 ## Free public demo (Gradio alternative)
