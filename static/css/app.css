@@ -817,3 +817,8 @@ th {
 .ans {
   font-size: 17px;
 }
+.navh{font-size:12px;font-weight:700;color:var(--mut);margin:14px 12px 4px;text-transform:none}
+.more .navh{margin:6px 12px}
+.steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0;margin:12px 0 0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;margin-right:6px}

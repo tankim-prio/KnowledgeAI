@@ -19,13 +19,13 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
     "Wikipedia_bn_Dhan.pdf": ["ধান, Bangla Wikipedia (OCR text)", "CC BY-SA 4.0"],
   };
   const PAGES = [
-    ["dashboard", "Dashboard", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],
-    ["playground", "AI Playground", "M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"],
-    ["documents", "Documents", "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"],
-    ["knowledge", "Knowledge Base", "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"],
+    ["dashboard", "Home", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],
+    ["playground", "Ask", "M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"],
+    ["documents", "Your files", "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"],
+    ["knowledge", "Library", "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"],
     ["compare", "Compare", "M7 4v16M17 4v16M3 8h8M13 16h8"],
     ["benchmarks", "Benchmarks", "M4 20V10M10 20V4M16 20v-7M22 20H2"],
-    ["docs", "Docs", "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM18 19v2H6"],
+    ["docs", "How it works", "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM18 19v2H6"],
     [
       "config",
       "Settings",
@@ -34,20 +34,20 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
   ];
   $("nav").innerHTML = PAGES.map(
     ([id, l, d]) =>
-      `<a href="#${id}" data-p="${id}" data-t="n-${id}x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${l}</a>`,
+      `${id === "compare" ? '<div class="navh" data-t="n-rev">For reviewers</div>' : ""}<a href="#${id}" data-p="${id}" data-t="n-${id}x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${l}</a>`,
   ).join("");
   const icon = (d) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const P = Object.fromEntries(PAGES.map((p) => [p[0], p]));
   $("bnav").innerHTML =
-    ["dashboard", "playground", "documents", "compare"]
+    ["dashboard", "playground", "documents", "knowledge"]
       .map(
         (id) =>
-          `<a href="#${id}" data-p="${id}">${icon(P[id][2])}<span data-t="n-${id}">${P[id][1].replace("AI ", "")}</span></a>`,
+          `<a href="#${id}" data-p="${id}">${icon(P[id][2])}<span data-t="n-${id}">${P[id][1].replace("Your f", "F")}</span></a>`,
       )
       .join("") +
     `<button type="button" id="morebtn">${icon("M4 6h16M4 12h16M4 18h16")}<span data-t="n-more">More</span></button>`;
-  $("more").innerHTML = ["knowledge", "benchmarks", "docs", "config"]
+  $("more").innerHTML = '<div class="navh" data-t="n-rev">For reviewers</div>' + ["compare", "benchmarks", "docs", "config"]
     .map((id) => `<a href="#${id}" data-t="n-${id}">${P[id][1]}</a>`)
     .join("");
   $("morebtn").onclick = () => $("more").classList.toggle("on");
@@ -85,8 +85,9 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
       "n-playground": "প্রশ্ন",
       "n-documents": "ফাইল",
       "n-compare": "তুলনা",
+      "n-rev": "রিভিউয়ারদের জন্য",
       "n-more": "আরও",
-      "n-knowledge": "নলেজ বেস",
+      "n-knowledge": "লাইব্রেরি",
       "n-benchmarks": "বেঞ্চমার্ক",
       "n-docs": "ডক্স",
       "n-config": "সেটিংস",
@@ -248,7 +249,7 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
     const red = O && B.ctx ? 1 - O.ctx / B.ctx : 0;
     $("d-kpi").innerHTML = [
       ["Documents", d.length, "Bangla and English sources"],
-      ["Chunks", KA.S.chunks.length, "Searchable passages"],
+      ["Sections", KA.S.chunks.length, "Searchable text sections (chunks)"],
       [
         "Quick-mode accuracy",
         O ? pct(O.acc) : "…",
@@ -292,19 +293,28 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
           `<tr><td><b>${esc(LIC[x.s] ? LIC[x.s][0] : x.s)}</b><div class="small mut">${esc(x.s)}</div></td><td>${x.n}</td><td>${esc([...x.l].join(", "))}</td><td><span class="tag ${x.o === "uploaded" ? "ok" : ""}">${x.o}</span></td><td class="small">${esc(LIC[x.s] ? LIC[x.s][1] : "Your file")}</td><td><button class="btn red" type="button" data-del="${esc(x.s)}">Remove</button></td></tr>`,
       )
       .join("");
-    tb.querySelectorAll("[data-del]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          IDB.del(b.dataset.del);
-          KA.S.chunks = KA.S.chunks.filter((c) => c.s !== b.dataset.del);
-          KA.index();
-          bench();
-        }),
-    );
+    tb.querySelectorAll("[data-del]").forEach((b) => {
+      // Two-step remove: the first click asks, the second deletes.
+      b.onclick = () => {
+        if (b.dataset.sure !== "1") {
+          b.dataset.sure = "1";
+          b.textContent = LANG === "bn" ? "নিশ্চিত?" : "Click again to remove";
+          setTimeout(() => {
+            b.dataset.sure = "";
+            b.textContent = "Remove";
+          }, 4000);
+          return;
+        }
+        IDB.del(b.dataset.del);
+        KA.S.chunks = KA.S.chunks.filter((c) => c.s !== b.dataset.del);
+        KA.index();
+        bench();
+      };
+    });
     const langs = new Set(KA.S.chunks.map((c) => c.l));
     $("kb-kpi").innerHTML = [
       ["Documents", d.length],
-      ["Chunks", KA.S.chunks.length],
+      ["Sections (chunks)", KA.S.chunks.length],
       ["Languages", [...langs].join(", ") || "–"],
       ["Index type", "Hybrid"],
     ]
@@ -513,7 +523,7 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
   let BUSY = false;
   function welcome() {
     $("pg-out").innerHTML =
-      `<div class="welcome"><div class="av" style="margin:0 auto;width:48px;height:48px;font-size:22px">K</div><h2>${LANG === "bn" ? "কী জানতে চান?" : "What would you like to know?"}</h2><p class="mut">${LANG === "bn" ? "ধান চাষ নিয়ে বাংলা বা ইংরেজিতে প্রশ্ন করুন। নিজের ফাইলও আপলোড করতে পারেন।" : "Ask about rice farming in Bangla or English, or upload your own files and ask about them."}</p><div class="wgrid">${[...SAMPLES.slice(0, 3), ...BN_SAMPLES.slice(0, 1)].map((x) => `<button type="button" class="wcard">${esc(x)}</button>`).join("")}</div></div>`;
+      `<div class="welcome"><div class="av" style="margin:0 auto;width:48px;height:48px;font-size:22px">K</div><h2>${LANG === "bn" ? "কী জানতে চান?" : "What would you like to know?"}</h2><p class="mut">${LANG === "bn" ? "ধান চাষ নিয়ে বাংলা বা ইংরেজিতে প্রশ্ন করুন। নিজের ফাইলও আপলোড করতে পারেন।" : "Ask about rice farming in Bangla or English, or upload your own files and ask about them."}</p><ol class="steps"><li>${LANG === "bn" ? "প্রশ্ন লিখুন" : "Type a question"}</li><li>${LANG === "bn" ? "উত্তরের নিচে সোর্স দেখুন" : "Check the sources under the answer"}</li><li>${LANG === "bn" ? "চাইলে উপরে AI চালু করুন" : "Optional: turn on AI above for written explanations"}</li></ol><div class="wgrid">${[...SAMPLES.slice(0, 3), ...BN_SAMPLES.slice(0, 1)].map((x) => `<button type="button" class="wcard">${esc(x)}</button>`).join("")}</div></div>`;
     $("pg-out")
       .querySelectorAll(".wcard")
       .forEach((b) => (b.onclick = () => ask(b.textContent)));
@@ -797,7 +807,7 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
     ) => `<div class="card" style="${good ? "border:2px solid var(--acc)" : ""}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t}</h2><span class="tag ${good ? "ok" : ""}">${tag}</span></div><div class="ans" style="margin:12px 0">${r.abstain ? `<span style="color:var(--warn)">${bn ? "পর্যাপ্ত তথ্য পাওয়া যায়নি, তাই উত্তর দেয়নি।" : "Not enough evidence, so it abstained."}</span>` : esc(r.text)}</div>
  <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[
    ["Latency", r.ms.toFixed(0) + " ms"],
-   ["Context tokens", r.ctx],
+   ["Text read (tokens)", r.ctx],
    ["Sources", r.hits.length],
  ]
    .map(
@@ -807,8 +817,9 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
    .join("")}</div>
  <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Retrieved sources</summary>${srcHtml(r.hits)}</details></div>`;
     $("cp-out").innerHTML =
-      card("Baseline", b, "Vector search, top-5, no checks", false) +
-      card("Optimized", o, "Hybrid, rerank, dynamic top-K, verifier", true) +
+      `<p class="small" style="grid-column:1/-1;margin:0">${LANG === "bn" ? "বাঁয়ে সাধারণ সার্চ, ডানে (সবুজ) KnowledgeAI। একই প্রশ্ন, একই ডকুমেন্ট।" : "Left: basic search. Right (green): KnowledgeAI. Same question, same documents."}</p>` +
+      card("Basic search", b, "Vector search, top 5, no checks", false) +
+      card("KnowledgeAI", o, "Hybrid search, rerank, answer check", true) +
       `<p class="note" style="grid-column:1/-1">Context tokens are what a generator would have to read. For this question the optimized pipeline sends ${b.ctx ? Math.round(100 * (1 - o.ctx / b.ctx)) : 0}% fewer tokens.</p>`;
   }
   $("cp-form").onsubmit = (e) => {
