@@ -138,7 +138,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 <input type="file" id="up" multiple accept=".pdf,.docx,.txt,.csv,.md" hidden>
 <p class="note">Any PDF works, including scanned ones: if a page has no text, KnowledgeAI reads the image (OCR, Bangla + English). Files stay on your device.</p>
 </div>
-<div class="card"><h2>Your files</h2><div id="q-list" class="small"><p class="mut">No files yet. Add some on the left.</p></div><div class="row" style="margin-top:12px"><button class="btn" id="q-go" type="button" disabled>Process &amp; index files</button><a class="btn alt" id="q-ask" href="#playground" style="display:none">Ask about your files →</a></div></div>
+<div class="card"><h2>Your files</h2><div id="q-list" class="small"><p class="mut">No files yet. Add files with the box above or on the left.</p></div><div class="row" style="margin-top:12px"><button class="btn" id="q-go" type="button" disabled>Process &amp; index files</button><a class="btn alt" id="q-ask" href="#playground" style="display:none">Ask about your files →</a></div></div>
 </div>
 </section>
 
@@ -181,7 +181,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 <label>Maximum sources per answer (dynamic top-K cap): <b id="s-k-v"></b><input type="range" id="s-k" min="2" max="8" style="width:100%"></label>
 <label style="display:block;margin-top:14px">Minimum answer confidence: <b id="s-c-v"></b><input type="range" id="s-c" min="30" max="80" style="width:100%"></label>
 <p class="note">A higher confidence threshold makes the system answer fewer questions but get more of them right, because it abstains instead of guessing.</p></div>
-<div class="card"><h2>AI model</h2><p class="small">Load Qwen2.5-1.5B-Instruct, an open-source model (about 1 GB, cached after the first download) so answers are written in natural language. A verifier rejects any answer whose citations or numbers are not in the sources.</p><button class="btn" id="s-ai" type="button">Load AI model</button><p class="note" id="s-ai-st">Not loaded. Quick mode answers with the best verified source sentence.</p></div>
+<div class="card"><h2>AI model</h2><p class="small">Choose the model size in the AI Playground, then load Qwen2.5, an open-source model (about 1 GB, cached after the first download) so answers are written in natural language. A verifier rejects any answer whose citations or numbers are not in the sources.</p><button class="btn" id="s-ai" type="button">Load AI model</button><p class="note" id="s-ai-st">Not loaded. Quick mode answers with the best verified source sentence.</p></div>
 <div class="card"><h2>System status</h2><div id="s-health" class="small"></div></div>
 </div>
 </section>
@@ -399,6 +399,17 @@ $("pg-new").onclick=()=>{if(BUSY)return;chat.length=0;drawChat()};
 $("scope").onchange=e=>{KA.S.scope=e.target.value};
 $("d-form").onsubmit=e=>{e.preventDefault();const q=$("d-q").value;$("d-q").value="";ask(q)};
 welcome();
+async function compare(q){q=q.trim();if(!q)return;const qv=await qvec(q),b=KA.answer(q,"baseline",qv),o=KA.answer(q,"optimized",qv),bn=KA.isBn(q);
+ const card=(t,r,tag,good)=>`<div class="card" style="${good?"border:2px solid var(--acc)":""}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t}</h2><span class="tag ${good?"ok":""}">${tag}</span></div><div class="ans" style="margin:12px 0">${r.abstain?`<span style="color:var(--warn)">${bn?"পর্যাপ্ত তথ্য পাওয়া যায়নি, তাই উত্তর দেয়নি।":"Not enough evidence, so it abstained."}</span>`:esc(r.text)}</div>
+ <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[["Latency",r.ms.toFixed(0)+" ms"],["Context tokens",r.ctx],["Sources",r.hits.length]].map(([l,v])=>`<div class="card kpi" style="padding:10px"><div class="l">${l}</div><div class="v" style="font-size:20px">${v}</div></div>`).join("")}</div>
+ <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Retrieved sources</summary>${srcHtml(r.hits)}</details></div>`;
+ $("cp-out").innerHTML=card("Baseline",b,"Vector search, top-5, no checks",false)+card("Optimized",o,"Hybrid, rerank, dynamic top-K, verifier",true)+`<p class="note" style="grid-column:1/-1">Context tokens are what a generator would have to read. For this question the optimized pipeline sends ${b.ctx?Math.round(100*(1-o.ctx/b.ctx)):0}% fewer tokens.</p>`}
+$("cp-form").onsubmit=e=>{e.preventDefault();compare($("cp-q").value)};chips("cp-chips",q=>{$("cp-q").value=q;compare(q)});
+$("bm-run").onclick=bench;$("kb-reindex").onclick=()=>{KA.S.chunks.forEach(c=>{c.tk=null;c.g=null});KA.index();bench()};
+$("bm-copy").onclick=async e=>{try{await navigator.clipboard.writeText(JSON.stringify(RES,null,1));e.target.textContent="Copied"}catch(x){e.target.textContent="Copy is blocked here"}};
+const sk=$("s-k"),sc=$("s-c"),sv=()=>{$("s-k-v").textContent=KA.S.topK;$("s-c-v").textContent=KA.S.minConf.toFixed(2)};sk.value=KA.S.topK;sc.value=Math.round(KA.S.minConf*100);sv();
+const save=()=>{try{localStorage.setItem("ka-settings",JSON.stringify({k:KA.S.topK,c:KA.S.minConf}))}catch(e){}};
+sk.oninput=()=>{KA.S.topK=+sk.value;sv()};sc.oninput=()=>{KA.S.minConf=sc.value/100;sv()};sk.onchange=sc.onchange=()=>{save();bench()};
 $("pg-ai").onclick=()=>$("s-ai").click();
 function pickModel(ad){const v=$("pg-model").value,mem=navigator.deviceMemory||8,big=ad&&ad.limits&&ad.limits.maxBufferSize>=2**31;return v==="auto"?(mem<=4?"0.5":big&&mem>=8?"3":"1.5"):v}
 $("s-ai").onclick=async()=>{const st={set textContent(t){$("s-ai-st").textContent=t;$("pg-ai-st").textContent=t}};if(!navigator.gpu){st.textContent="This browser has no WebGPU, so AI answers need desktop Chrome or Edge. Quick mode still answers with sentences from the documents.";return}
@@ -413,7 +424,7 @@ const IDB={db:null,async o(){if(this.db)return this.db;return this.db=await new 
  put(k,v){return this.tx("readwrite",s=>s.put(v,k)).catch(()=>{})},del(k){return this.tx("readwrite",s=>s.delete(k)).catch(()=>{})},all(){return this.tx("readonly",s=>s.getAll()).catch(()=>[])}};
 const Q=[];const kb=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 const ST={wait:["","Added, ready to process"],run:["","Working…"],ok:["ok","Ready to use"],err:["no","Could not read"]};
-function drawQ(){$("q-list").innerHTML=Q.length?Q.map((q,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b style="overflow-wrap:anywhere">${esc(q.f.name)}</b><span class="mut">${kb(q.f.size)}</span></div><div class="row" style="justify-content:space-between;margin-top:4px"><span><span class="tag ${ST[q.st][0]}">${ST[q.st][1]}</span> ${esc(q.msg||"")}</span>${q.st==="wait"?`<button class="btn ghost" type="button" data-rm="${i}" aria-label="Remove ${esc(q.f.name)}" style="min-height:36px;padding:4px 10px">Remove</button>`:""}</div>${q.st==="run"?`<div class="bar g" style="margin-top:6px"><i style="width:${q.pct||5}%"></i></div>`:""}</div>`).join(""):'<p class="mut">No files yet. Add some on the left.</p>';
+function drawQ(){$("q-list").innerHTML=Q.length?Q.map((q,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b style="overflow-wrap:anywhere">${esc(q.f.name)}</b><span class="mut">${kb(q.f.size)}</span></div><div class="row" style="justify-content:space-between;margin-top:4px"><span><span class="tag ${ST[q.st][0]}">${ST[q.st][1]}</span> ${esc(q.msg||"")}</span>${q.st==="wait"?`<button class="btn ghost" type="button" data-rm="${i}" aria-label="Remove ${esc(q.f.name)}" style="min-height:36px;padding:4px 10px">Remove</button>`:""}</div>${q.st==="run"?`<div class="bar g" style="margin-top:6px"><i style="width:${q.pct||5}%"></i></div>`:""}</div>`).join(""):'<p class="mut">No files yet. Add files with the box above or on the left.</p>';
  $("q-list").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{Q.splice(+b.dataset.rm,1);drawQ()});
  $("q-go").disabled=!Q.some(q=>q.st==="wait");$("q-ask").style.display=Q.some(q=>q.st==="ok")?"":"none"}
 function addFiles(fs){for(const f of fs){const ext=f.name.split(".").pop().toLowerCase();if(!["pdf","docx","txt","csv","md"].includes(ext)){Q.push({f,st:"err",msg:"This file type is not supported. Use PDF, DOCX, TXT, CSV or MD."});continue}if(f.size>50*1048576){Q.push({f,st:"err",msg:"The file is larger than 50 MB."});continue}Q.push({f,st:"wait"})}drawQ()}
