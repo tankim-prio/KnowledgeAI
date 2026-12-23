@@ -326,7 +326,7 @@ const BN_SAMPLES=["ধানের বৈজ্ঞানিক নাম কী?
 const FOLLOW=/^(and|also|what about|how about|why|it|its|that|this|they|there|those|আর|এটা|এটি|তাহলে|সেখানে|কেন|এর)\b/i;
 const NUMW=s=>(KA.normNum(s.toLowerCase()).match(/\d+/g)||[]);
 function relevantSentences(q,hits,n){const qt=new Set(KA.tok(q).filter(w=>!KA.STOP.has(w))),out=[],seen=new Set();
- hits.slice(0,5).forEach((h,hi)=>h.c.t.split(/(?<=[.!?\u0964])\s+/).forEach(x=>{const t=KA.tok(x);if(t.length<6||t.length>70)return;let sc=0;for(const w of new Set(t))if(qt.has(w))sc++;if(sc)out.push({x:x.trim(),sc:sc/Math.sqrt(qt.size||1)+0.05*(5-hi),n:hi+1})}));
+ hits.slice(0,5).forEach((h,hi)=>h.c.t.split(/(?<=[.!?\u0964])\s+/).forEach(x=>{const t=KA.tok(x);if(t.length<6||t.length>45||t.filter(w=>w.length<=2).length>0.3*t.length)return;let sc=0;for(const w of new Set(t))if(qt.has(w))sc++;if(sc)out.push({x:x.trim(),sc:sc/Math.sqrt(qt.size||1)+0.05*(5-hi),n:hi+1})}));
  return out.sort((a,b)=>b.sc-a.sc).filter(o=>{const k=o.x.slice(0,60);if(seen.has(k))return false;seen.add(k);return true}).slice(0,n)}
 function quickAnswer(q,r){const ss=relevantSentences(q,r.hits,4);if(r.abstain||!ss.length)return null;
  const main=r.text?`${r.text} [S${r.n}]`:`${ss[0].x} [S${ss[0].n}]`,mt=new Set(KA.tok(main)),sim=x=>{const t=new Set(KA.tok(x));let c=0;for(const w of t)if(mt.has(w))c++;return c/Math.max(1,Math.min(t.size,mt.size))},rest=ss.filter(o=>!main.includes(o.x.slice(0,40))&&sim(o.x)<0.6).slice(0,3);
@@ -347,7 +347,7 @@ function checkAnswer(out,ctx,use){const all=new Set(KA.tok(ctx)),src=use.map(h=>
   tot++;if(numOk&&cov>=0.6)ok++;else bad.add(esc(x))}
  return{share:tot?ok/tot:0,bad}}
 function followUps(q,hits,out){const bn=KA.isBn(q),t=KA.tok(q).filter(w=>!KA.STOP.has(w)&&w.length>2&&!/^\d+$/.test(w));if(!t.length)return[];
- const topic=q.replace(/[?？।]+$/,"").split(/\s+/).filter(w=>t.includes(KA.tok(w)[0])).slice(-3).join(" ");
+ const ws=q.replace(/[?？।]+$/,"").split(/\s+/).filter(w=>t.includes(KA.tok(w)[0])),topic=(bn?ws.slice(0,2):ws.slice(-3)).join(" ");
  return bn?[`${topic} সম্পর্কে আরও বিস্তারিত বলুন`,`${topic} এর সুবিধা কী?`,`${topic} এ কী কী সমস্যা হয়?`]:[`Tell me more about ${topic}`,`What are the benefits of ${topic}?`,`What problems affect ${topic}?`]}
 let ABORT=null;
 async function aiAnswer(q,hits,bn,detail,prev,regen,onTok){const use=hits.slice(0,detail?6:4);let ctx="";use.forEach((h,i)=>ctx+=`[S${i+1}] (${h.c.s}${h.c.p?", page "+h.c.p:""})\n${h.c.t.slice(0,detail?1300:1000)}\n\n`);
@@ -381,13 +381,13 @@ async function ask(q,o={}){q=q.trim();if(!q||BUSY)return;if(location.hash!=="#pl
  const finish=(txt,meta,flag,hits)=>{m.plain=txt;m.html=md(txt,flag);m.meta=meta;if(hits)m.hits=hits;m.done=true;m.fups=r.abstain?[]:followUps(q,m.hits,txt);drawChat();scrollEnd();setBusy(false)};
  const quick=()=>{const t=quickAnswer(q,r);if(!t){m.hits=r.hits.slice(0,3);return finish(NF,bn?"উত্তর দেওয়ার মতো যথেষ্ট তথ্য নেই। কাছাকাছি সোর্সগুলো নিচে আছে।":"Not enough evidence. The closest sources are listed below.")}
   finish(t,(bn?"দ্রুত মোড: ডকুমেন্ট থেকে সরাসরি বাক্য":"Quick mode: sentences taken directly from the documents")+` · ${r.ms.toFixed(0)} ms`)};
- if(ENGINE&&r.hits.length&&r.hits[0].sn>=0.1){m.html='<span class="dots" aria-label="Thinking"><span></span><span></span><span></span></span> <span class="mut small">'+(bn?"সোর্স পড়ছি…":"Reading the sources…")+'</span>';drawChat();scrollEnd();
+ if(ENGINE&&r.hits.length){m.html='<span class="dots" aria-label="Thinking"><span></span><span></span><span></span></span> <span class="mut small">'+(bn?"সোর্স পড়ছি…":"Reading the sources…")+'</span>';drawChat();scrollEnd();
   try{const a=await aiAnswer(q,r.hits,bn,o.detail,isF?{q:prevM.q,a:prevM.plain}:null,o.regen,t=>{m.html=md(t);drawChat()});
    if(!a.out||/^\s*NOT_FOUND/.test(a.out)){m.hits=r.hits.slice(0,3);return finish(NF,bn?"AI সোর্সগুলো পড়েছে, কিন্তু উত্তর পায়নি।":"The AI read the sources and found no answer in them.")}
    let txt=a.out.replace(/NOT_FOUND/g,"").replace(/^\s*(\d+\s*[:.)]|answer\s*:)\s*/i,"").trim();if(!/\[S\d+\]/.test(txt))txt=KA.cite(txt,a.use);
    const c=checkAnswer(txt,a.ctx,a.use);if(c.share<0.5){const t=quickAnswer(q,r);if(t)return finish(t,bn?"AI-এর উত্তর সোর্সের সাথে যথেষ্ট মেলেনি, তাই ডকুমেন্টের বাক্য দেখানো হলো।":"The AI's answer did not match the sources well enough, so the document's own sentences are shown.");}
    finish(txt,(bn?"AI উত্তর":"AI answer")+` · ${a.k} ${bn?"টি সোর্স পড়া হয়েছে":"sources read"} · ${Math.round(100*c.share)}% ${bn?"যাচাই করা":"verified"}`+(c.bad.size?(bn?" · ডটেড দাগের অংশ সোর্সে পরিষ্কার পাওয়া যায়নি":" · dotted parts were not clearly found in the sources"):""),c.bad,a.use)}
-  catch(e){quick()}}
+  catch(e){console.error("AI answer failed",e);quick()}}
  else quick()}
 const grow=()=>{const t=$("pg-q");t.style.height="auto";t.style.height=Math.min(200,t.scrollHeight)+"px"};$("pg-q").oninput=grow;
 $("pg-q").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("pg-form").requestSubmit()}};
