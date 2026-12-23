@@ -76,6 +76,3 @@ The full web app (8 pages: Dashboard, AI Playground, Documents upload, Knowledge
 
 It is a static, serverless page. Hybrid retrieval and extractive answers run in the browser over the corpus in [SOURCES.md](SOURCES.md). Rebuild it with `python scripts/export_static.py data/raw`, then upload `static/index.html` and `static/chunks.json`.
 
-## Free public demo (Gradio alternative)
-Push this repo to a Hugging Face Space (Gradio SDK, free CPU). Before you do, check the current terms
-and remember that the Space has no Ollama, so it runs in extractive mode unless you add a small model.
