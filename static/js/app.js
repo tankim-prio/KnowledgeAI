@@ -394,8 +394,8 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
         .join("")}</div>`;
     const fails = LLMB && LLMB.rows && LLMB.rows.test ? LLMB.rows.test.filter((r) => !r.correct) : [];
     $("bm-llm").innerHTML = LLMB
-      ? `<h2>AI mode on the locked holdout set</h2>
-         <p class="small mut">Same code as this website (js/core.js + js/answer.js), e5 search, ${esc(LLMB.model)} served by Ollama on a CPU runner, ${esc(LLMB.date)}. ${LLMB.n} questions the system was never tuned on (${LLMB.n_answerable} answerable, ${LLMB.n_unanswerable} not in the documents).</p>
+      ? `<h2>AI mode on the holdout set</h2>
+         <p class="small mut">Same code as this website (js/core.js + js/answer.js), e5 search, ${esc(LLMB.model)} served by Ollama on a CPU runner, ${esc(LLMB.date)}. ${LLMB.n} questions written separately from the development set; one rule was later adjusted after seeing its results, see DECISIONS.md (${LLMB.n_answerable} answerable, ${LLMB.n_unanswerable} not in the documents).</p>
          ${kpis(LLMB)}
          ${LLMB.dev ? `<p class="note">Development set (used while building): ${pct(LLMB.dev.accuracy)} answer accuracy, ${pct(LLMB.dev.abstention)} correct refusals. The gap to the holdout shows how much the system was tuned to its own questions.</p>` : ""}
          ${fails.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Holdout questions it got wrong (${fails.length})</summary><ul class="small">${fails.map((r) => `<li><b>${esc(r.q)}</b><br><span class="mut">${r.abstained ? "Abstained" : esc(r.answer.slice(0, 160))}</span></li>`).join("")}</ul></details>` : ""}`
