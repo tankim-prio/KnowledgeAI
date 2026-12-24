@@ -157,5 +157,10 @@ var KAA = {};
     if ((c.share < 0.7 || missKey) && qa) return { kind: "fallback", text: qa, share: c.share };
     return { kind: "ai", text: txt, share: c.share, bad: c.bad };
   }
-  Object.assign(KAA, { decide, NUMW, relevantSentences, quickAnswer, qtok, buildPrompt, checkAnswer, followUps });
+  // Ask the model only when search found real evidence. If quick mode would refuse, refuse:
+  // a small model given weak sources tends to answer anyway (seen on unanswerable questions).
+  function shouldAskAI(r) {
+    return r.hits.length > 0 && !r.abstain;
+  }
+  Object.assign(KAA, { shouldAskAI, decide, NUMW, relevantSentences, quickAnswer, qtok, buildPrompt, checkAnswer, followUps });
 })();

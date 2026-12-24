@@ -72,7 +72,7 @@ async function run(set) {
     let text = "",
       kind = "notfound",
       tokens = 0;
-    if (r.hits.length) {
+    if (KAA.shouldAskAI(r)) {
       const P = KAA.buildPrompt(b.q, r.hits, bn, false, null, false),
         out = await generate(P);
       if (out === null) {

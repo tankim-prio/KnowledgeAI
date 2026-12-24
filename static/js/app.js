@@ -676,7 +676,7 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
           : "Quick mode: sentences taken directly from the documents") + ` · ${r.ms.toFixed(0)} ms`,
       );
     };
-    if (ENGINE && r.hits.length) {
+    if (ENGINE && KAA.shouldAskAI(r)) {
       m.html =
         '<span class="dots" aria-label="Thinking"><span></span><span></span><span></span></span> <span class="mut small">' +
         (bn ? "সোর্স পড়ছি…" : "Reading the sources…") +

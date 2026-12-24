@@ -60,6 +60,12 @@ WebLLM in the browser, with the same Qwen2.5 weights.
 `sweep.json` lists accuracy and refusal rate for each confidence threshold, and the Benchmarks page
 shows the table.
 
+**12. Only ask the model when search found evidence.**
+The first CI run on the holdout set showed AI mode refusing only 50% of unanswerable questions,
+against 83% in quick mode. The model was being called even when retrieval said the evidence was weak.
+Now the model is called only when quick mode would answer. This change was motivated by holdout
+results, so the holdout set is no longer completely untouched. A fresh holdout set is the next step.
+
 ## Bugs found by testing the live site
 
 - **Bangla answers silently failed.** Bangla text uses about three times more tokens per character
