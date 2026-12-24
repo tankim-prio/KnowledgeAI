@@ -46,14 +46,20 @@ The evaluation runs the **same JavaScript as the website** (`scripts/eval_browse
 
 An answer counts as correct when it contains the reference fact. For a question with no answer in the documents, refusing counts as correct. The latest numbers are on the [Benchmarks page](https://tankim-prio.github.io/KnowledgeAI/#benchmarks) and in `static/bench_llm.json` after each evaluation run.
 
-Quick mode (no AI) on the holdout set, measured locally with character n-gram search:
+Latest run (GitHub Actions, 2026-12-24, Qwen2.5-1.5B via Ollama, e5 search):
 
-| | Answer accuracy | Refuses unanswerable |
+| | Holdout (25) | Development (30) |
 |---|---|---|
-| Basic vector search, top 5 | 53% | 0% |
-| KnowledgeAI | 58% | 83% |
+| Answer accuracy (answerable questions) | 63% | 80% |
+| Accuracy when it answers | 71% | – |
+| Refuses unanswerable questions | 100% | 100% |
+| Answers written by the AI (the rest fall back to document sentences) | 52% | – |
+| Median time per question (CPU runner) | 9.2 s | – |
 
-Holdout accuracy is lower than development accuracy (76%). The system fits its own development questions better than new ones, and that gap is reported instead of hidden. The numbers come from automatic key-fact matching on small sets, so treat them as indicative.
+For comparison, quick mode (no AI) on the holdout set gets 58% accuracy and 83% refusals, and a basic vector-search baseline gets 58% and 0%.
+The gap between development and holdout accuracy shows the system fits its own development questions better than new ones.
+Most holdout misses are range answers ("25–50%"), a share figure from the Rice Almanac, and one Bangla question.
+The numbers come from automatic key-fact matching on small sets, so treat them as indicative.
 
 ## Limitations
 
