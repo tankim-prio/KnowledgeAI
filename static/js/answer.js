@@ -135,5 +135,27 @@ var KAA = {};
           `What problems affect ${topic}?`,
         ];
   }
-  Object.assign(KAA, { NUMW, relevantSentences, quickAnswer, qtok, buildPrompt, checkAnswer, followUps });
+  // Decide what the user sees after the model answers: "notfound", the model's answer ("ai"),
+  // or the document sentences ("fallback") when fewer than 70% of the lines check out or a key
+  // number from the documents is missing. js/app.js and scripts/eval_browser.mjs both use this.
+  function decide(q, r, out, P) {
+    if (!out || /^\s*NOT_FOUND/.test(out)) return { kind: "notfound" };
+    let txt = out
+      .replace(/NOT_FOUND/g, "")
+      .replace(/^\s*(\d+\s*[:.)]|answer\s*:)\s*/i, "")
+      .replace(/\b\d+\s*-\s*\d+\s*(sentences?|bullet points?)\s*:?\s*/gi, "")
+      .replace(/\[(?!S\d+\])/g, "")
+      .trim();
+    if (!/\[S\d+\]/.test(txt)) txt = KA.cite(txt, P.use);
+    const c = checkAnswer(txt, P.ctx, P.use),
+      qa = quickAnswer(q, r),
+      keyN =
+        /how much|how many|how long|কত/i.test(q) && qa
+          ? NUMW((qa.match(/\*\*[^*]+:\*\*\s*([^\n]+)/) || [, ""])[1])
+          : [],
+      missKey = keyN.length && !keyN.some((n) => NUMW(txt).includes(n));
+    if ((c.share < 0.7 || missKey) && qa) return { kind: "fallback", text: qa, share: c.share };
+    return { kind: "ai", text: txt, share: c.share, bad: c.bad };
+  }
+  Object.assign(KAA, { decide, NUMW, relevantSentences, quickAnswer, qtok, buildPrompt, checkAnswer, followUps });
 })();

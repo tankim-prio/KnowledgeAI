@@ -2,7 +2,7 @@
 Goal: free, CPU-only RAG with citations, verification, abstention, Bangla+English, measured benchmarks.
 Hardware: i3 8th gen, 8 GB RAM, HDD, no GPU, Windows. No paid API/service/card. Full spec: docs/spec (read only if needed).
 
-Layout: knowledgeai/{config,ingest,index,retrieve,rag,evaluate,cli}.py, app.py (Gradio), tests/.
+Layout: static/ (website: js/core.js search, js/answer.js prompts+checks, js/app.js UI), knowledgeai/ (Python ingestion), scripts/ (export, embeddings, eval_browser.mjs), tests/.
 Flow: ingest -> chunk -> embed (e5-small or hash fallback) -> FAISS+BM25+SQLite -> hybrid RRF + rerank
 -> dynamic top-K -> router (extractive skips LLM) -> token budget -> Ollama qwen2.5:1.5b -> verify -> answer|abstain.
 

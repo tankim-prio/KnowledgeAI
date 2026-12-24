@@ -1,5 +1,4 @@
 """Central settings. Change values here, not in code."""
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,9 +22,7 @@ class Settings:
     top_k_max: int = 8
     top_k_min: int = 2
     rrf_k: int = 60
-    # Generation: "ollama" (local PC) or "transformers" (Hugging Face Space, set env LLM_BACKEND)
-    llm_backend: str = os.environ.get("LLM_BACKEND", "transformers" if os.environ.get("SPACE_ID") else "ollama")
-    hf_llm_model: str = "Qwen/Qwen2.5-0.5B-Instruct"
+    # Generation: Ollama on your own computer (free, local)
     llm_model: str = "qwen2.5:1.5b"
     ollama_url: str = "http://localhost:11434"
     temperature: float = 0.1

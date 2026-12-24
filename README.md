@@ -1,78 +1,79 @@
----
-title: KnowledgeAI
-emoji: 📚
-colorFrom: blue
-colorTo: green
-sdk: gradio
-app_file: app.py
-pinned: false
-license: mit
----
-
 # KnowledgeAI
 
-Evidence-grounded question answering over your own documents. It returns an answer with sources when
-the evidence supports it and says "not found" when it does not. It works in Bangla and English, runs on
-a CPU, and costs nothing (no paid APIs or cards).
+**Ask questions about rice-farming documents in Bangla or English and get answers that show where every fact came from.**
+Free, open source, no server. The search and the AI model both run in your browser.
+
+**Live demo:** https://tankim-prio.github.io/KnowledgeAI/
+
+## What it does
+
+- **Ask.** It answers from three documents (ADB 2019 climate-smart rice report, IRRI Rice Almanac 2013, Bangla Wikipedia "ধান").
+- **Cite.** Every answer has source chips. Click one to see the passage with the matching words highlighted.
+- **Refuse.** It says so when the documents do not contain the answer, instead of guessing.
+- **Upload.** You can add your own PDF, DOCX, TXT or CSV files. Scanned PDFs are read with OCR. Files stay on your device.
+- **Measure.** A Compare page shows a basic search beside the full pipeline, and a Benchmarks page shows how often it is right.
 
 ## How it works
+
 ```
-Documents -> extract/clean -> chunk (+source, page, section, lang) -> embed -> FAISS + BM25 + SQLite
-Question  -> cache -> hybrid search (RRF) -> rerank -> dynamic top-K -> router
-          -> [easy: extractive answer, 0 LLM tokens] | [else: token budget -> local LLM]
-          -> verify claims & citations -> answer + sources  |  abstain (one retry max)
+documents ─► extract text (PyMuPDF, OCR) ─► clean, drop headers/footers ─► ~300-word chunks
+                                                                     │
+                                         e5 embeddings (int8) + BM25 index
+                                                                     │
+question ─► e5 vector search + BM25 ─► Reciprocal Rank Fusion ─► rerank ─► dynamic top-K
+                                                                     │
+           ┌──────────── AI mode: Qwen2.5 (WebLLM, WebGPU) writes an answer from the top sources
+           │                         │
+           │             answer check: each line's facts and numbers must appear in its cited source
+           │                         │ fails?
+           └── quick mode ◄──────────┘  answer built from the documents' own sentences
 ```
-| Baseline | Optimized |
+
+| Folder | What is inside |
 |---|---|
-| vector search, fixed top-5, always LLM, no checks | hybrid + rerank + dynamic top-K + router + budget + verification |
+| `static/` | The website. `js/core.js` holds search, `js/answer.js` builds prompts and checks answers, `js/app.js` is the UI, and `css/app.css` the styles. |
+| `knowledgeai/` | Python tools that turn documents into chunks (PDF/DOCX/CSV extraction, OCR fallback, header removal, deduplication). |
+| `scripts/` | `export_static.py` makes `chunks.json`, `build_embeddings.py` makes the e5 vectors, and `eval_browser.mjs` runs the benchmark. |
+| `tests/` | pytest tests for ingestion, retrieval and verification. |
+| `.github/workflows/` | They build the embeddings, run the evaluation and deploy to GitHub Pages. |
 
-## Setup (Windows, CPU)
-```powershell
-py -3.12 -m venv .venv; .venv\Scripts\activate
+## Results
+
+The evaluation runs the **same JavaScript as the website** (`scripts/eval_browser.mjs`) on two question sets:
+
+- `static/bench.json`: 30 development questions, used while building and tuning.
+- `static/bench_test.json`: 25 holdout questions, written separately and never used for tuning. They include 6 questions whose answers are not in the documents.
+
+An answer counts as correct when it contains the reference fact. For a question with no answer in the documents, refusing counts as correct. The latest numbers are on the [Benchmarks page](https://tankim-prio.github.io/KnowledgeAI/#benchmarks) and in `static/bench_llm.json` after each evaluation run.
+
+Quick mode (no AI) on the holdout set, measured locally with character n-gram search:
+
+| | Answer accuracy | Refuses unanswerable |
+|---|---|---|
+| Basic vector search, top 5 | 53% | 0% |
+| KnowledgeAI | 58% | 83% |
+
+Holdout accuracy is lower than development accuracy (76%). The system fits its own development questions better than new ones, and that gap is reported instead of hidden. The numbers come from automatic key-fact matching on small sets, so treat them as indicative.
+
+## Limitations
+
+- The free in-browser model (Qwen2.5 1.5B) writes short, simple answers, and its Bangla is weaker than its English. When its answer fails the check, the app shows document sentences instead.
+- AI mode needs a computer browser with WebGPU (Chrome or Edge) and a one-time download of about 1 GB. Phones use quick mode.
+- The answer check compares words and numbers. It cannot judge meaning, so a wrong combination of true facts can occasionally pass.
+- The Bangla document was read with OCR and contains recognition errors.
+
+## Run it yourself
+
+```bash
 pip install -r requirements.txt
-pip install sentence-transformers psutil   # neural multilingual embeddings (~0.5 GB model download)
-# LLM: install Ollama (free) from ollama.com, then:
-ollama pull qwen2.5:1.5b
-```
-Without sentence-transformers the system falls back to a hashing embedder, which is weaker but has no dependencies.
-Without Ollama, the optimized mode still answers from the extractive path, and the baseline mode reports an error.
-
-## Use
-```powershell
-python -m knowledgeai.cli build data/raw          # index your documents
-python -m knowledgeai.cli ask "your question"     # add --baseline to compare
-python -m knowledgeai.cli eval data/benchmark/development/dev.jsonl
-python app.py                                     # UI: Playground, Documents, Compare, Benchmarks
+python scripts/export_static.py data/raw       # documents -> static/chunks.json
+python scripts/build_embeddings.py             # -> static/emb.bin (needs internet once)
+cd static && python -m http.server 8000        # open http://localhost:8000
 pytest -q
 ```
 
-## Benchmark format (JSONL)
-`{"id","question","answer","lang","answerable","evidence_source"}`. See `data/benchmark/development/dev_template.jsonl`.
-Reported metrics are recall@5, MRR, coverage, accuracy, selective accuracy, unanswerable-abstain rate,
-tokens, median/P95 latency, and RAM. Accuracy is scored automatically with token F1, which is only an
-approximation, so review the `human_ok` column in `reports/benchmark/results.csv` by hand.
-Keep `data/benchmark/test/` as a holdout and use it only for the final run.
+## How I built this
 
-## Results
-No results have been published yet. Every number here will come from `cli eval` and will state the dataset, its size, the models, and the date.
+I designed the system, made its decisions and tested it. I used an AI coding assistant (Claude) to write and refactor much of the code. The main decisions, and the bugs found while testing the live site, are in [DECISIONS.md](DECISIONS.md).
 
-## Limitations
-- The 1.5B LLM on a CPU takes several seconds per answer, and its Bangla generation is weaker than its English.
-- Claim verification is lexical (word and number overlap), so it can miss paraphrased support.
-- Conflict detection is a heuristic that compares the numbers in the top sources.
-- Token counts are estimates (no tokenizer).
-- The unit tests use fictional sample files (`tests/fixtures`). The demo corpus is real; see SOURCES.md.
-- Scanned PDFs need the tesseract CLI with `ben` and `eng` data for OCR.
-- `data/benchmark/development/dev.jsonl` is a 9-question seed set, not a full benchmark yet.
-
-## Live demo
-**https://tankim-prio.github.io/KnowledgeAI/**
-
-The full pipeline (e5 + FAISS + BM25 hybrid retrieval, Qwen2.5-1.5B via Ollama, verification) was measured on the 30-question development set in GitHub Actions on 2026-12-13. It scored 80% answer accuracy on answerable questions and 80% correct abstention on unanswerable ones, with a median of 12.8 s per question on a CPU runner (`static/bench_llm.json`). This is a small development set scored by key-fact matching, not a human-reviewed holdout.
-
- is free and needs no account, key or server. GitHub Actions embeds the chunks with multilingual-e5-small, runs the LLM benchmark with Qwen2.5-1.5B, and deploys `static/` to GitHub Pages on every push. In the browser, the app runs hybrid vector + BM25 retrieval, and Qwen2.5-1.5B (WebLLM, WebGPU) reads the top chunks and writes a cited, verified answer.
-
-The full web app (8 pages: Dashboard, AI Playground, Documents upload, Knowledge Base, Compare, Benchmarks, Docs, Settings) is in `static/`, and its benchmark runs live in the browser. On the 30-question development set (`static/bench.json`), the optimized pipeline scored 76% answer accuracy against 28% for the baseline, refused 80% of the unanswerable questions, and used 47% fewer context tokens. These scores come from key-fact matching, not a human-reviewed test.
-
-It is a static, serverless page. Hybrid retrieval and extractive answers run in the browser over the corpus in [SOURCES.md](SOURCES.md). Rebuild it with `python scripts/export_static.py data/raw`, then upload `static/index.html` and `static/chunks.json`.
-
+Sources and licenses: [SOURCES.md](SOURCES.md). Code license: MIT.

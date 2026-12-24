@@ -90,29 +90,9 @@ def ollama_generate(prompt: str, system: str) -> str:
     return r.json()["response"].strip()
 
 
-_HF = {}
-
-
-def hf_generate(prompt: str, system: str) -> str:
-    """CPU transformers backend for the free Hugging Face Space (no Ollama there)."""
-    if not _HF:
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-        _HF["tok"] = AutoTokenizer.from_pretrained(SETTINGS.hf_llm_model)
-        _HF["model"] = AutoModelForCausalLM.from_pretrained(SETTINGS.hf_llm_model)
-    tok, model = _HF["tok"], _HF["model"]
-    msgs = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
-    ids = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt")
-    out = model.generate(ids, max_new_tokens=SETTINGS.max_answer_tokens, do_sample=False)
-    return tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True).strip()
-
-
-def default_generator():
-    return hf_generate if SETTINGS.llm_backend == "transformers" else ollama_generate
-
-
 class RAG:
     def __init__(self, index: KnowledgeIndex, generate=None):
-        self.ix, self.generate, self.cache = index, generate or default_generator(), {}
+        self.ix, self.generate, self.cache = index, generate or ollama_generate, {}
 
     def ask(self, query: str, mode: str = "optimized") -> dict:
         """mode 'baseline': vector search, fixed top-5, always LLM, no verification.

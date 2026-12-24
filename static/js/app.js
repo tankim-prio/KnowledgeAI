@@ -140,7 +140,8 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
       }),
   );
   applyLang();
-  let RELOAD = null,
+  let SWEEP = null,
+    RELOAD = null,
     MID = null,
     MODEL = null,
     BENCH = [],
@@ -258,7 +259,7 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
           : "",
       ],
       [
-        "AI-mode accuracy",
+        "AI-mode accuracy (holdout)",
         LLMB ? pct(LLMB.accuracy) : "–",
         LLMB ? `Qwen2.5-1.5B, ${LLMB.n} test questions, ${esc(LLMB.date)}` : "not measured yet",
       ],
@@ -381,20 +382,26 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
         return `<tr><td><b>${l}</b><div class="small mut">${d}</div></td><td>${p ? pct(b) : b.toFixed(k === "ctx" ? 0 : 1)}</td><td><b>${p ? pct(o) : o.toFixed(k === "ctx" ? 0 : 1)}</b></td><td class="${good ? "up" : "down"}">${ch}</td></tr>`;
       }).join("") +
       "</tbody>";
+    // Full pipeline (AI mode) results, measured in GitHub Actions by scripts/eval_browser.mjs
+    const kpis = (o) =>
+      `<div class="grid g4">${[
+        ["Answer accuracy", o.accuracy],
+        ["Accuracy when it answers", o.selective_accuracy],
+        ["Refuses unanswerable questions", o.abstention],
+        ["Answers written by the AI", o.ai_answer_share],
+      ]
+        .map(([l, v]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v == null ? "–" : pct(v)}</div></div>`)
+        .join("")}</div>`;
+    const fails = LLMB && LLMB.rows && LLMB.rows.test ? LLMB.rows.test.filter((r) => !r.correct) : [];
     $("bm-llm").innerHTML = LLMB
-      ? `<h2>Full pipeline with the LLM (measured in GitHub Actions)</h2><p class="small mut">Python pipeline: e5 embeddings, FAISS, BM25, rerank, ${esc(LLMB.model)} through Ollama on a CPU runner, run on ${esc(LLMB.date)}, same ${LLMB.n} questions and the same key-fact scoring.</p><div class="grid g4">${[
-          ["Answer accuracy", LLMB.accuracy],
-          ["Accuracy when it answers", LLMB.selective_accuracy],
-          ["Unanswerable abstention", LLMB.abstention],
-          ["Overall", LLMB.overall],
-        ]
-          .map(
-            ([l, v]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${pct(v)}</div></div>`,
-          )
-          .join(
-            "",
-          )}</div><p class="note">Median ${(+LLMB.median_s).toFixed(1)} s per question on the CPU runner, about ${Math.round(LLMB.avg_tokens)} tokens per question.</p>`
-      : `<p class="small mut">The LLM benchmark result (bench_llm.json) has not been published yet.</p>`;
+      ? `<h2>AI mode on the locked holdout set</h2>
+         <p class="small mut">Same code as this website (js/core.js + js/answer.js), e5 search, ${esc(LLMB.model)} served by Ollama on a CPU runner, ${esc(LLMB.date)}. ${LLMB.n} questions the system was never tuned on (${LLMB.n_answerable} answerable, ${LLMB.n_unanswerable} not in the documents).</p>
+         ${kpis(LLMB)}
+         ${LLMB.dev ? `<p class="note">Development set (used while building): ${pct(LLMB.dev.accuracy)} answer accuracy, ${pct(LLMB.dev.abstention)} correct refusals. The gap to the holdout shows how much the system was tuned to its own questions.</p>` : ""}
+         ${fails.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Holdout questions it got wrong (${fails.length})</summary><ul class="small">${fails.map((r) => `<li><b>${esc(r.q)}</b><br><span class="mut">${r.abstained ? "Abstained" : esc(r.answer.slice(0, 160))}</span></li>`).join("")}</ul></details>` : ""}`
+      : `<p class="small mut">AI-mode results have not been published yet. They are produced by the GitHub Actions evaluation (scripts/eval_browser.mjs).</p>`;
+    if (SWEEP)
+      $("bm-sweep").innerHTML = `<h3>How the confidence threshold was chosen</h3><p class="small mut">Quick mode on the development set only. Higher thresholds refuse more questions.</p><div class="scroll"><table><tr><th>Threshold</th><th>Accuracy</th><th>Refuses unanswerable</th></tr>${SWEEP.points.map((p) => `<tr${Math.abs(p.minConf - KA.S.minConf) < 0.001 ? ' style="font-weight:700"' : ""}><td>${p.minConf.toFixed(2)}</td><td>${pct(p.accuracy)}</td><td>${pct(p.abstention)}</td></tr>`).join("")}</table></div>`;
     $("bm-q").innerHTML =
       `<thead><tr><th>ID</th><th>Question</th><th>Answer given</th><th>Result</th></tr></thead><tbody>` +
       O.rows
@@ -696,39 +703,23 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
           ENGINE = await RELOAD();
           a = await gen();
         }
-        if (!a.out || /^\s*NOT_FOUND/.test(a.out)) {
+        const d = KAA.decide(q, r, a.out, { ctx: a.ctx, use: a.use });
+        if (d.kind === "notfound") {
           m.hits = r.hits.slice(0, 3);
           return finish(
             NF,
-            bn
-              ? "AI সোর্সগুলো পড়েছে, কিন্তু উত্তর পায়নি।"
-              : "The AI read the sources and found no answer in them.",
+            bn ? "AI সোর্সগুলো পড়েছে, কিন্তু উত্তর পায়নি।" : "The AI read the sources and found no answer in them.",
           );
         }
-        let txt = a.out
-          .replace(/NOT_FOUND/g, "")
-          .replace(/^\s*(\d+\s*[:.)]|answer\s*:)\s*/i, "")
-          .replace(/\b\d+\s*-\s*\d+\s*(sentences?|bullet points?)\s*:?\s*/gi, "")
-          .replace(/\[(?!S\d+\])/g, "")
-          .trim();
-        if (!/\[S\d+\]/.test(txt)) txt = KA.cite(txt, a.use);
-        const c = checkAnswer(txt, a.ctx, a.use),
-          qa = quickAnswer(q, r),
-          keyN =
-            /how much|how many|how long|কত/i.test(q) && qa
-              ? NUMW((qa.match(/\*\*[^*]+:\*\*\s*([^\n]+)/) || [, ""])[1])
-              : [],
-          missKey = keyN.length && !keyN.some((n) => NUMW(txt).includes(n));
-        if (c.share < 0.7 || missKey) {
-          const t = quickAnswer(q, r);
-          if (t)
-            return finish(
-              t,
-              bn
-                ? "AI-এর উত্তর সোর্সের সাথে যথেষ্ট মেলেনি, তাই ডকুমেন্টের বাক্য দেখানো হলো।"
-                : "The AI's answer did not match the sources well enough, so the document's own sentences are shown.",
-            );
-        }
+        if (d.kind === "fallback")
+          return finish(
+            d.text,
+            bn
+              ? "AI-এর উত্তর সোর্সের সাথে যথেষ্ট মেলেনি, তাই ডকুমেন্টের বাক্য দেখানো হলো।"
+              : "The AI's answer did not match the sources well enough, so the document's own sentences are shown.",
+          );
+        const txt = d.text,
+          c = { share: d.share, bad: d.bad };
         finish(
           txt,
           (bn ? "AI উত্তর" : "AI answer") +
@@ -1144,6 +1135,13 @@ const { NUMW, relevantSentences, quickAnswer, checkAnswer, followUps } = KAA;
           `<div class="card" style="padding:12px;${i === 5 ? "border:2px solid var(--acc)" : ""}"><b>${t}</b><div class="small mut">${d}</div></div>`,
       )
       .join("")}</div>`;
+  fetch("sweep.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      SWEEP = j;
+      if (RES) renderBench();
+    })
+    .catch(() => {});
   fetch("bench_llm.json")
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
